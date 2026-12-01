@@ -33,12 +33,28 @@ const STAFF_ROLES: AppRole[] = ["core", "meeting", "extended"];
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [roles, setRoles] = useState<AppRole[]>([]);
+  // Supabase re-announces the session whenever the browser tab regains focus
+  // and on every token refresh. Keep the same `user` object while the signed-in
+  // person is unchanged, so pages that load data "when the user changes" do not
+  // reset themselves on tab return.
+  const [user, setUser] = useState<User | null>(null);
+  const [roles, setRolesRaw] = useState<AppRole[]>([]);
+  const setRoles = (next: AppRole[]) =>
+    setRolesRaw((prev) =>
+      prev.length === next.length && prev.every((r, i) => r === next[i]) ? prev : next,
+    );
+  const applySession = (s: Session | null) => {
+    setSession(s);
+    const nextUser = s?.user ?? null;
+    setUser((prev) =>
+      prev && nextUser && prev.id === nextUser.id && prev.email === nextUser.email ? prev : nextUser,
+    );
+  };
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_evt, s) => {
-      setSession(s);
+      applySession(s);
       if (s?.user) {
         setTimeout(() => loadRoles(s.user.id), 0);
       } else {
@@ -46,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+      applySession(data.session);
       if (data.session?.user) loadRoles(data.session.user.id);
       setLoading(false);
     });
@@ -69,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value: AuthContextValue = {
     session,
-    user: session?.user ?? null,
+    user,
     hasServeLeadersHubAccess: roles.includes("serve_leader_admin"),
     isCalendarAdmin: roles.includes("core") || roles.includes("calendar_admin"),
     roles,

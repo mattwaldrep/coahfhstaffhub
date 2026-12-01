@@ -14,3 +14,4 @@
 - Spotify playlist sync stores one shared church connection (user_integrations provider spotify) and only works on the published URL because Spotify's redirect URI is fixed there.
 - Manual Spotify version searches use the existing authenticated core/meeting gate and shared connection; selecting a result changes only the pending review until replacement is confirmed.
 - Use the shared meeting-selection helper for the Meeting tab's default and week navigation; anchoring to today/next Wednesday prevents reopening the previous week's meeting.
+- AuthProvider must keep the same `user` object (and roles array) while the signed-in person is unchanged; Supabase re-emits the session on tab focus and token refresh, and effects keyed on `user` would otherwise reset pages.
