@@ -1,4 +1,5 @@
 # Tasks
+- [x] Default the Meeting tab to today/next Wednesday; nine date tests passed, signed-in December 2 heading and previous/upcoming/next navigation verified with private content and writes blocked; build OK.
 - [x] Add manual Spotify version search and selection to the Sunday playlist review; three tests passed, signed-in real Spotify search/select/skip verified in the review control without replacing the playlist.
 - [x] Restore Google Tasks completion sync: corrected scheduled destination and missing vault credential, verified published sync returns 200 without account errors; shared hidden/completed pagination reconciler and meeting open/minute/focus refresh added. 21 tests passed. Signed-in refresh succeeds, but full meeting section verification was blocked by its loading state.
 - [x] Correct past/future meeting event and Sunday review windows; 21 tests passed, build OK, signed-in navigation verified date subtitles and actual calendar request windows with private meeting content shielded. Existing live notes were not read or changed.

@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Mic, MicOff, Plus, Check, Trash2, Loader2, Send, MailCheck, GripVertical, Pencil, X, ChevronLeft, ChevronRight } from "lucide-react";
-import { addDays, format } from "date-fns";
+import { selectedMeetingWindow } from "@/lib/meeting-selection";
 import { useServerFn } from "@tanstack/react-start";
 import { finalizeMeeting, sendMeetingRecap } from "@/lib/meeting.functions";
 import { cn } from "@/lib/utils";
@@ -129,21 +129,15 @@ function MeetingPage() {
     setNotesDraft("");
     setMissingWeek(null);
     (async () => {
-      // Find the selected week's meeting (Wed–Tue) so opening the app on a
-      // different day reuses the same meeting rather than creating a second
-      // entry for the week. Prefer one that hasn't been recapped yet.
-      const today = new Date();
-      const day = today.getDay(); // 0=Sun..6=Sat
-      const wednesday = addDays(today, -((day - 3 + 7) % 7) + weekOffset * 7);
-      const tuesday = addDays(wednesday, 6);
-      const iso = (d: Date) => format(d, "yyyy-MM-dd");
-      const meetingDate = iso(wednesday);
+      // Default to today/next Wednesday, not the Wednesday that already passed.
+      // Keep the Wed–Tue window and explicit historical navigation intact.
+      const { meetingDate, endDate } = selectedMeetingWindow(new Date(), weekOffset);
 
       const { data: weekRows } = await supabase
         .from("meetings")
         .select("*")
-        .gte("meeting_date", iso(wednesday))
-        .lte("meeting_date", iso(tuesday))
+        .gte("meeting_date", meetingDate)
+        .lte("meeting_date", endDate)
         .order("meeting_date", { ascending: false });
 
       const open = (weekRows ?? []).find((r: any) => !r.recap_sent_at) ?? (weekRows ?? [])[0] ?? null;
@@ -466,7 +460,7 @@ function MeetingPage() {
             onClick={() => setWeekOffset(0)}
             disabled={weekOffset === 0}
           >
-            This week
+            Upcoming meeting
           </Button>
           <Button variant="outline" size="sm" onClick={() => setWeekOffset((w) => w + 1)}>
             Next meeting <ChevronRight className="w-4 h-4 ml-1" />

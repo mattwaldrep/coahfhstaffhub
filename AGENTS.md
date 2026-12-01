@@ -13,3 +13,4 @@
 - Scheduler credential initialization is service-role-only and writes directly to the vault without returning credentials; scheduled requests must target the published app.
 - Spotify playlist sync stores one shared church connection (user_integrations provider spotify) and only works on the published URL because Spotify's redirect URI is fixed there.
 - Manual Spotify version searches use the existing authenticated core/meeting gate and shared connection; selecting a result changes only the pending review until replacement is confirmed.
+- Use the shared meeting-selection helper for the Meeting tab's default and week navigation; anchoring to today/next Wednesday prevents reopening the previous week's meeting.
