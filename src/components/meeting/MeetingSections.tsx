@@ -50,6 +50,7 @@ import { useSubCals } from "@/lib/use-sub-cals";
 import { ReviewTaskAssigner } from "@/components/meeting/ReviewTaskAssigner";
 import { SpotifySyncButton } from "@/components/meeting/SpotifySyncButton";
 import { OrderOfServiceButton } from "@/components/meeting/OrderOfServiceButton";
+import { EventsSlideButton } from "@/components/meeting/EventsSlideButton";
 
 /* ---------- shared collapsible card ---------- */
 
@@ -950,12 +951,16 @@ export function ThisSundaySection({ meetingDate }: { meetingDate: string }) {
               : `${openCount} slot${openCount === 1 ? "" : "s"} still open.`}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <OrderOfServiceButton sundayIso={sundayIso} />
+            <Button size="sm" onClick={pushToPco} disabled={pushing || filledCount === 0}>
+              {pushing && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
+              Push to PCO
+            </Button>
             <SpotifySyncButton sundayIso={sundayIso} />
-          <Button size="sm" onClick={pushToPco} disabled={pushing || filledCount === 0}>
-            {pushing && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}
-            Push to PCO
-          </Button>
+            <OrderOfServiceButton sundayIso={sundayIso} />
+            <EventsSlideButton
+              sundayIso={sundayIso}
+              announcements={(["announcement_1", "announcement_2", "announcement_3"] as const).map((k) => byChannel[k]?.title ?? "")}
+            />
           </div>
         </div>
       </div>
