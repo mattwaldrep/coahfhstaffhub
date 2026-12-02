@@ -44,12 +44,15 @@ export function OrderOfServiceButton({ sundayIso }: { sundayIso: string }) {
       const filename = `Order-of-Service-${r.order.dateIso}.pdf`;
       save(blob, filename);
       const sheet = pdf.pages === 1 ? "1 page" : "2 pages (front and back)";
+      const publicNote = r.publicView === "switched_on" ? "Public view switched on in Planning Center."
+        : r.publicView === "failed" ? "Couldn't switch on the public view in Planning Center — turn it on there if you need it."
+        : undefined;
       if (pdf.truncated) {
         toast.warning("This service is too long for one sheet, so the end was cut off. Shorten the plan's text in Planning Center and try again.", {
-          duration: 15000, action: { label: "Download", onClick: () => save(blob, filename) },
+          duration: 15000, ...(publicNote ? { description: publicNote } : {}), action: { label: "Download", onClick: () => save(blob, filename) },
         });
       } else {
-        toast.success(`Order of Service ready — ${sheet}.`, { action: { label: "Download again", onClick: () => save(blob, filename) } });
+        toast.success(`Order of Service ready — ${sheet}.`, { ...(publicNote ? { description: publicNote } : {}), action: { label: "Download again", onClick: () => save(blob, filename) } });
       }
     } catch (e) {
       console.error(e);

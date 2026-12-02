@@ -18,7 +18,7 @@ export type OrderOfServicePdf = { bytes: Uint8Array; pages: number; truncated: b
 
 export const ORDER_OF_SERVICE_MAX_PAGES = 2;
 const CHURCH_NAME = "City on a Hill Forest Hills";
-const FOOTER_CONTACT = "coahforesthills.org  ·  steven@coahchurch.org";
+const FOOTER_CONTACT = "coahforesthills.org";
 
 const PAGE_W = 612;
 const PAGE_H = 792;

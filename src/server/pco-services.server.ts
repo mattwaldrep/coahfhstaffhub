@@ -205,6 +205,20 @@ export function buildOrderOfService(
   };
 }
 
+// Switches on the plan's public (Church Center) view when it is off.
+// Returns true only when this call changed it; never switches it off.
+export async function ensurePlanPublic(serviceTypeId: string, planId: string): Promise<boolean> {
+  const path = `/service_types/${serviceTypeId}/plans/${planId}`;
+  const json: any = await pcoFetch(path);
+  if (json.data?.attributes?.public === true) return false;
+  const updated: any = await pcoFetch(path, {
+    method: "PATCH",
+    body: JSON.stringify({ data: { type: "Plan", id: planId, attributes: { public: true } } }),
+  });
+  if (updated.data?.attributes?.public !== true) throw new Error("PCO did not switch on the public view.");
+  return true;
+}
+
 export async function getPlanOrderOfService(serviceTypeId: string, planId: string): Promise<OrderOfService> {
   const [planJson, serviceType]: [any, { name: string }] = await Promise.all([
     pcoFetch(`/service_types/${serviceTypeId}/plans/${planId}`),
