@@ -105,12 +105,12 @@ export function EventsSlideButton({ sundayIso, announcements }: { sundayIso: str
             </DialogDescription>
           </DialogHeader>
 
-          <div className="relative aspect-video w-full overflow-hidden rounded-md border border-border bg-muted">
+          <div className="relative w-full">
             <canvas
               ref={canvasRef}
               width={SLIDE.width}
               height={SLIDE.height}
-              className="h-full w-full"
+              className="block h-auto w-full rounded-md border border-border bg-muted"
               aria-label="Slide preview"
             />
             {!ready && (
