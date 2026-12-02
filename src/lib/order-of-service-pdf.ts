@@ -28,7 +28,6 @@ const BOTTOM = 52;
 const CONTENT_W = PAGE_W - MARGIN_X * 2;
 
 const INK = rgb(0x24 / 255, 0x27 / 255, 0x2a / 255);
-const RUST = rgb(0xc8 / 255, 0x60 / 255, 0x2d / 255);
 const MUTED = rgb(0.4, 0.44, 0.48);
 const SOFT_BLUE = rgb(0xb9 / 255, 0xdb / 255, 0xe5 / 255);
 const RULE = rgb(0.85, 0.85, 0.84);
@@ -124,7 +123,7 @@ export async function buildOrderOfServicePdf(order: OrderOfService, assets: Orde
     text("Forest Hills", MARGIN_X + markW + 10 * s, y - 29 * s, serif, 11.5 * s, MUTED);
     const label = "ORDER OF SERVICE";
     const labelW = spacedWidth(label, sans, 8 * s, 1.6 * s);
-    text(label, PAGE_W - MARGIN_X - labelW + 1.6 * s, y - 14 * s, sans, 8 * s, RUST, 1.6 * s);
+    text(label, PAGE_W - MARGIN_X - labelW + 1.6 * s, y - 14 * s, sans, 8 * s, INK, 1.6 * s);
     const svc = order.serviceName.toUpperCase();
     const svcW = spacedWidth(svc, sans, 7 * s, 1.2 * s);
     text(svc, PAGE_W - MARGIN_X - svcW + 1.2 * s, y - 27 * s, sans, 7 * s, MUTED, 1.2 * s);
@@ -144,7 +143,7 @@ export async function buildOrderOfServicePdf(order: OrderOfService, assets: Orde
     y -= 17 * s;
     text(order.dateLabel.toUpperCase(), MARGIN_X, y, sans, 8 * s, MUTED, 1.2 * s);
     y -= 10 * s;
-    rect(MARGIN_X, y, CONTENT_W, 1.5, RUST);
+    rect(MARGIN_X, y, CONTENT_W, 1.5, INK);
     y -= 4 * s;
 
     const titleSize = 10.5 * s;
@@ -156,7 +155,7 @@ export async function buildOrderOfServicePdf(order: OrderOfService, assets: Orde
       if (section.heading) {
         if (!room(60 * s)) break;
         y -= 30 * s;
-        text(clean(section.heading).toUpperCase(), MARGIN_X, y, sans, 9 * s, RUST, 1.5 * s);
+        text(clean(section.heading).toUpperCase(), MARGIN_X, y, sans, 9 * s, INK, 1.5 * s);
         y -= 6 * s;
         rect(MARGIN_X, y, CONTENT_W, 0.5, RULE);
         y -= 3 * s;
