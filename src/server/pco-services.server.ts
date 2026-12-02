@@ -247,3 +247,57 @@ export async function getPlanOrderOfService(serviceTypeId: string, planId: strin
     items,
   );
 }
+
+// ---------- Service type files ----------
+
+export type PcoServiceTypeFile = { id: string; filename: string | null };
+
+export async function listServiceTypeFiles(serviceTypeId: string): Promise<PcoServiceTypeFile[]> {
+  const out: PcoServiceTypeFile[] = [];
+  let next: string | null = `/service_types/${serviceTypeId}/attachments?per_page=100`;
+  while (next) {
+    const json: any = await pcoFetch(next);
+    for (const a of json.data ?? []) out.push({ id: String(a.id), filename: a.attributes?.filename ?? null });
+    next = json.links?.next ?? null;
+  }
+  return out;
+}
+
+/** Uploads a file to Planning Center and attaches it to the service type's files. Returns the new file's id. */
+export async function addServiceTypeFile(
+  serviceTypeId: string,
+  filename: string,
+  bytes: Uint8Array,
+  contentType: string,
+): Promise<string> {
+  const form = new FormData();
+  form.append("file", new Blob([bytes as BlobPart], { type: contentType }), filename);
+  const up = await fetch("https://upload.planningcenteronline.com/v2/files", {
+    method: "POST",
+    headers: { Authorization: authHeader(), Accept: "application/json" },
+    body: form,
+  });
+  if (!up.ok) {
+    const body = await up.text().catch(() => "");
+    throw new Error(`PCO upload ${up.status}: ${body.slice(0, 300)}`);
+  }
+  const uploaded: any = await up.json();
+  const uploadId: string | undefined = uploaded.data?.[0]?.id;
+  if (!uploadId) throw new Error("PCO upload returned no file id");
+  const json: any = await pcoFetch(`/service_types/${serviceTypeId}/attachments`, {
+    method: "POST",
+    body: JSON.stringify({ data: { type: "Attachment", attributes: { file_upload_identifier: uploadId, filename } } }),
+  });
+  return String(json.data?.id);
+}
+
+export async function deleteServiceTypeFile(serviceTypeId: string, attachmentId: string): Promise<void> {
+  const res = await fetch(`${PCO_SERVICES_BASE}/service_types/${serviceTypeId}/attachments/${attachmentId}`, {
+    method: "DELETE",
+    headers: { Authorization: authHeader(), Accept: "application/json" },
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`PCO Services ${res.status}: ${body.slice(0, 300)}`);
+  }
+}

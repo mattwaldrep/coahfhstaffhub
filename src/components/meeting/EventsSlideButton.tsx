@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, ImageIcon, Loader2, Plus, X } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { CloudUpload, Download, ImageIcon, Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { saveEventsSlideToPco } from "@/lib/events-slide.functions";
 import { SLIDE, eventFromAnnouncement, layoutSlide, type SlideEvent } from "@/lib/events-slide";
 import lateSerif from "@/assets/late-serif-variable.ttf.asset.json";
 import template from "@/assets/upcoming-events-template.png.asset.json";
@@ -52,6 +54,8 @@ export function EventsSlideButton({ sundayIso, announcements }: { sundayIso: str
   const [events, setEvents] = useState<SlideEvent[]>([]);
   const [ready, setReady] = useState<Resources | null>(null);
   const [shrunk, setShrunk] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const saveFn = useServerFn(saveEventsSlideToPco);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   function openDialog() {
@@ -88,6 +92,30 @@ export function EventsSlideButton({ sundayIso, announcements }: { sundayIso: str
     }, "image/png");
   }
 
+  async function saveToPco() {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    setSaving(true);
+    try {
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) { toast.error("Couldn't create the slide image."); return; }
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+      const res = await saveFn({ data: { sundayIso, pngBase64: dataUrl.slice(dataUrl.indexOf(",") + 1) } });
+      if (!res.ok) { toast.error(res.error); return; }
+      toast.success(`Saved to the ${res.serviceName} files in Planning Center.`, { description: res.filename });
+    } catch (e) {
+      console.error(e);
+      toast.error("Couldn't save the slide to Planning Center. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const hasEvent = events.some((e) => e.title.trim());
 
   return (
@@ -101,7 +129,7 @@ export function EventsSlideButton({ sundayIso, announcements }: { sundayIso: str
           <DialogHeader>
             <DialogTitle>Upcoming Events slide</DialogTitle>
             <DialogDescription>
-              Filled in from this Sunday's announcements. Edit anything, then download the image for ProPresenter.
+              Filled in from this Sunday's announcements. Edit anything, then download the image or save it to the service type files in Planning Center.
             </DialogDescription>
           </DialogHeader>
 
@@ -168,8 +196,12 @@ export function EventsSlideButton({ sundayIso, announcements }: { sundayIso: str
             )}
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="gap-2 sm:space-x-0">
             <Button variant="ghost" onClick={() => setOpen(false)}>Close</Button>
+            <Button variant="outline" onClick={saveToPco} disabled={!ready || !hasEvent || saving}>
+              {saving ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <CloudUpload className="w-3.5 h-3.5 mr-1.5" />}
+              Save to Planning Center
+            </Button>
             <Button onClick={download} disabled={!ready || !hasEvent}>
               <Download className="w-3.5 h-3.5 mr-1.5" /> Download slide
             </Button>

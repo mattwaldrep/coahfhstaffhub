@@ -108,3 +108,28 @@ export function layoutSlide(input: SlideEvent[], measure: Measure): SlideLayout 
     shrunk: scale < 1,
   };
 }
+
+/** Name of the slide file the Hub saves to Planning Center for one Sunday. */
+export function slideFilename(sundayIso: string) {
+  return `Upcoming Events Slide - ${sundayIso}.png`;
+}
+
+/** True only for a PNG of exactly the slide's size, so nothing else can be pushed to Planning Center. */
+export function isSlidePng(bytes: Uint8Array) {
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (bytes.length < 24 || sig.some((b, i) => bytes[i] !== b)) return false;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return view.getUint32(16) === SLIDE.width && view.getUint32(20) === SLIDE.height;
+}
+
+/**
+ * Earlier slides to remove after a new one is saved: every file carrying the Hub's
+ * slide name for any Sunday, never the new file or anyone else's files.
+ */
+export function supersededSlideIds(
+  files: Array<{ id: string; filename: string | null }>,
+  newId: string,
+): string[] {
+  const hubSlide = /^Upcoming Events Slide - \d{4}-\d{2}-\d{2}\.png$/;
+  return files.filter((f) => f.id !== newId && f.filename !== null && hubSlide.test(f.filename)).map((f) => f.id);
+}
