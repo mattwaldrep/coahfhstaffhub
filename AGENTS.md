@@ -15,3 +15,4 @@
 - Manual Spotify version searches use the existing authenticated core/meeting gate and shared connection; selecting a result changes only the pending review until replacement is confirmed.
 - Use the shared meeting-selection helper for the Meeting tab's default and week navigation; anchoring to today/next Wednesday prevents reopening the previous week's meeting.
 - AuthProvider must keep the same `user` object (and roles array) while the signed-in person is unchanged; Supabase re-emits the session on tab focus and token refresh, and effects keyed on `user` would otherwise reset pages.
+- The congregation Order of Service PDF is laid out in the pure module src/lib/order-of-service-pdf.ts (pdf-lib, fonts from public/fonts) and must stay capped at two pages by scaling then truncating with a warning; content mirrors the Church Center public view (in-service headers, items, songs only), read-only from PCO.

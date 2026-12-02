@@ -49,6 +49,7 @@ import { getPcoCalendar, type PcoCalendarInstance, type PcoTagGroup } from "@/li
 import { useSubCals } from "@/lib/use-sub-cals";
 import { ReviewTaskAssigner } from "@/components/meeting/ReviewTaskAssigner";
 import { SpotifySyncButton } from "@/components/meeting/SpotifySyncButton";
+import { OrderOfServiceButton } from "@/components/meeting/OrderOfServiceButton";
 
 /* ---------- shared collapsible card ---------- */
 
@@ -948,7 +949,8 @@ export function ThisSundaySection({ meetingDate }: { meetingDate: string }) {
               ? "All slots filled. Push to write into the PCO plan."
               : `${openCount} slot${openCount === 1 ? "" : "s"} still open.`}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <OrderOfServiceButton sundayIso={sundayIso} />
             <SpotifySyncButton sundayIso={sundayIso} />
           <Button size="sm" onClick={pushToPco} disabled={pushing || filledCount === 0}>
             {pushing && <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />}

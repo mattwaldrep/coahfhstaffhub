@@ -144,3 +144,92 @@ export async function listPlanSongs(serviceTypeId: string, planId: string): Prom
   }
   return songs.filter((s) => s.title).sort((a, b) => a.seq - b.seq).map(({ seq: _s, ...s }) => s);
 }
+
+// ---- Congregation Order of Service (mirrors the Church Center public plan view) ----
+
+import type { OrderOfService, OrderOfServiceSection } from "@/lib/order-of-service-pdf";
+
+export type PcoRawPlanItem = {
+  item_type: string | null;
+  title: string | null;
+  description: string | null;
+  sequence: number | null;
+  service_position: string | null;
+};
+
+function formatPlanDate(sortDate: string): string {
+  // PCO sort_date carries the service's local wall-clock time, so format it as-is.
+  const d = new Date(sortDate);
+  if (Number.isNaN(d.getTime())) return sortDate.slice(0, 10);
+  const day = d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const h = d.getUTCHours();
+  const m = d.getUTCMinutes();
+  if (h === 0 && m === 0) return day;
+  const time = `${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`;
+  return `${day}  ·  ${time}`;
+}
+
+// Public view rules: only items that happen during the service, grouped under
+// their headers; pre/post-service items and media cues are never printed.
+export function buildOrderOfService(
+  plan: { series_title: string | null; title: string | null; sort_date: string },
+  serviceName: string,
+  items: PcoRawPlanItem[],
+): OrderOfService {
+  const sections: OrderOfServiceSection[] = [];
+  const ordered = [...items].sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+  for (const it of ordered) {
+    if ((it.service_position ?? "during") !== "during") continue;
+    const title = (it.title ?? "").trim();
+    if (it.item_type === "header") {
+      if (title) sections.push({ heading: title, items: [] });
+      continue;
+    }
+    if (it.item_type !== "song" && it.item_type !== "item") continue;
+    if (!title) continue;
+    let section = sections[sections.length - 1];
+    if (!section) { section = { heading: "", items: [] }; sections.push(section); }
+    section.items.push({
+      kind: it.item_type,
+      title,
+      description: (it.description ?? "").replace(/<[^>]+>/g, "").trim(),
+    });
+  }
+  return {
+    seriesTitle: (plan.series_title ?? "").trim(),
+    title: (plan.title ?? "").trim(),
+    serviceName,
+    dateLabel: formatPlanDate(plan.sort_date),
+    dateIso: plan.sort_date.slice(0, 10),
+    sections: sections.filter((s) => s.items.length > 0),
+  };
+}
+
+export async function getPlanOrderOfService(serviceTypeId: string, planId: string): Promise<OrderOfService> {
+  const [planJson, serviceType]: [any, { name: string }] = await Promise.all([
+    pcoFetch(`/service_types/${serviceTypeId}/plans/${planId}`),
+    getServiceType(serviceTypeId),
+  ]);
+  const items: PcoRawPlanItem[] = [];
+  let next: string | null = `/service_types/${serviceTypeId}/plans/${planId}/items?per_page=100`;
+  while (next) {
+    const json: any = await pcoFetch(next);
+    for (const it of json.data ?? []) {
+      const a = it.attributes ?? {};
+      items.push({
+        item_type: a.item_type ?? null,
+        title: a.title ?? null,
+        description: a.description ?? null,
+        sequence: typeof a.sequence === "number" ? a.sequence : null,
+        service_position: a.service_position ?? null,
+      });
+    }
+    next = json.links?.next ?? null;
+  }
+  const a = planJson.data?.attributes ?? {};
+  return buildOrderOfService(
+    { series_title: a.series_title ?? null, title: a.title ?? null, sort_date: a.sort_date ?? "" },
+    serviceType.name,
+    items,
+  );
+}
