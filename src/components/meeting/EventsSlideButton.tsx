@@ -83,13 +83,13 @@ export function EventsSlideButton({ sundayIso, announcements }: { sundayIso: str
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `Upcoming-Events-${sundayIso}.png`;
+      a.download = `Upcoming-Events-${sundayIso}.jpg`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
       toast.success("Events slide downloaded — drag it onto the slide in ProPresenter.");
-    }, "image/png");
+    }, "image/jpeg", 0.92);
   }
 
   async function saveToPco() {
@@ -97,7 +97,7 @@ export function EventsSlideButton({ sundayIso, announcements }: { sundayIso: str
     if (!canvas) return;
     setSaving(true);
     try {
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
       if (!blob) { toast.error("Couldn't create the slide image."); return; }
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -105,7 +105,7 @@ export function EventsSlideButton({ sundayIso, announcements }: { sundayIso: str
         reader.onerror = () => reject(reader.error);
         reader.readAsDataURL(blob);
       });
-      const res = await saveFn({ data: { sundayIso, pngBase64: dataUrl.slice(dataUrl.indexOf(",") + 1) } });
+      const res = await saveFn({ data: { sundayIso, jpgBase64: dataUrl.slice(dataUrl.indexOf(",") + 1) } });
       if (!res.ok) { toast.error(res.error); return; }
       toast.success(`Saved to the ${res.serviceName} files in Planning Center.`, { description: res.filename });
     } catch (e) {

@@ -109,27 +109,51 @@ export function layoutSlide(input: SlideEvent[], measure: Measure): SlideLayout 
   };
 }
 
-/** Name of the slide file the Hub saves to Planning Center for one Sunday. */
+// One naming definition drives new uploads and recognition of earlier Hub slides.
+// PNG remains recognized so the switch to JPG does not strand previously saved slides.
+const PCO_SLIDE_FILE = { stem: "Upcoming Events Slide", extension: "jpg", legacyExtensions: ["png"] } as const;
+const PCO_SLIDE_PATTERN = new RegExp(
+  `^${PCO_SLIDE_FILE.stem} - \\d{4}-\\d{2}-\\d{2}\\.(?:${[PCO_SLIDE_FILE.extension, ...PCO_SLIDE_FILE.legacyExtensions].join("|")})$`,
+);
+
+/** Name of the JPG slide file the Hub saves to Planning Center for one Sunday. */
 export function slideFilename(sundayIso: string) {
-  return `Upcoming Events Slide - ${sundayIso}.png`;
+  return `${PCO_SLIDE_FILE.stem} - ${sundayIso}.${PCO_SLIDE_FILE.extension}`;
 }
 
-/** True only for a PNG of exactly the slide's size, so nothing else can be pushed to Planning Center. */
-export function isSlidePng(bytes: Uint8Array) {
-  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  if (bytes.length < 24 || sig.some((b, i) => bytes[i] !== b)) return false;
+/** True only for a JPEG of exactly the slide's size, so nothing else can be pushed to Planning Center. */
+export function isSlideJpeg(bytes: Uint8Array) {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return false;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  return view.getUint32(16) === SLIDE.width && view.getUint32(20) === SLIDE.height;
+  let offset = 2;
+  while (offset + 3 < bytes.length) {
+    if (bytes[offset] !== 0xff) return false;
+    while (offset < bytes.length && bytes[offset] === 0xff) offset += 1;
+    if (offset >= bytes.length) return false;
+    const marker = bytes[offset++];
+    if (marker === undefined) return false;
+    if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) continue;
+    if (offset + 1 >= bytes.length) return false;
+    const length = view.getUint16(offset);
+    if (length < 2 || offset + length > bytes.length) return false;
+    const isStartOfFrame = [0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(marker);
+    if (isStartOfFrame) {
+      if (length < 7) return false;
+      return view.getUint16(offset + 3) === SLIDE.height && view.getUint16(offset + 5) === SLIDE.width;
+    }
+    if (marker === 0xda) return false;
+    offset += length;
+  }
+  return false;
 }
 
 /**
- * Earlier slides to remove after a new one is saved: every file carrying the Hub's
- * slide name for any Sunday, never the new file or anyone else's files.
+ * Earlier slides to remove after a new one is saved: every JPG or legacy PNG carrying
+ * the Hub's slide name for any Sunday, never the new file or anyone else's files.
  */
 export function supersededSlideIds(
   files: Array<{ id: string; filename: string | null }>,
   newId: string,
 ): string[] {
-  const hubSlide = /^Upcoming Events Slide - \d{4}-\d{2}-\d{2}\.png$/;
-  return files.filter((f) => f.id !== newId && f.filename !== null && hubSlide.test(f.filename)).map((f) => f.id);
+  return files.filter((f) => f.id !== newId && f.filename !== null && PCO_SLIDE_PATTERN.test(f.filename)).map((f) => f.id);
 }
