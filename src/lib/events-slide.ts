@@ -157,3 +157,13 @@ export function supersededSlideIds(
 ): string[] {
   return files.filter((f) => f.id !== newId && f.filename !== null && PCO_SLIDE_PATTERN.test(f.filename)).map((f) => f.id);
 }
+
+/** The plan item the slide is attached to: the one titled "Announcement 1", however it is cased or spaced. */
+export function findSlideItemId(items: Array<{ id: string; title: string }>): string | null {
+  return items.find((it) => it.title.trim().replace(/\s+/g, " ").toLowerCase() === "announcement 1")?.id ?? null;
+}
+
+/** The plan to attach to must be the selected Sunday's own; a later plan is never a stand-in. */
+export function isPlanForSunday(planSortDate: string, sundayIso: string) {
+  return planSortDate.slice(0, 10) === sundayIso;
+}

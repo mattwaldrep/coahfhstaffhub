@@ -252,9 +252,14 @@ export async function getPlanOrderOfService(serviceTypeId: string, planId: strin
 
 export type PcoServiceTypeFile = { id: string; filename: string | null };
 
-export async function listServiceTypeFiles(serviceTypeId: string): Promise<PcoServiceTypeFile[]> {
+// Planning Center keeps files as attachments under an owner: a service type, or one item of one plan.
+const serviceTypeFilesPath = (serviceTypeId: string) => `/service_types/${serviceTypeId}/attachments`;
+const planItemFilesPath = (serviceTypeId: string, planId: string, itemId: string) =>
+  `/service_types/${serviceTypeId}/plans/${planId}/items/${itemId}/attachments`;
+
+async function listFiles(path: string): Promise<PcoServiceTypeFile[]> {
   const out: PcoServiceTypeFile[] = [];
-  let next: string | null = `/service_types/${serviceTypeId}/attachments?per_page=100`;
+  let next: string | null = `${path}?per_page=100`;
   while (next) {
     const json: any = await pcoFetch(next);
     for (const a of json.data ?? []) out.push({ id: String(a.id), filename: a.attributes?.filename ?? null });
@@ -263,13 +268,8 @@ export async function listServiceTypeFiles(serviceTypeId: string): Promise<PcoSe
   return out;
 }
 
-/** Uploads a file to Planning Center and attaches it to the service type's files. Returns the new file's id. */
-export async function addServiceTypeFile(
-  serviceTypeId: string,
-  filename: string,
-  bytes: Uint8Array,
-  contentType: string,
-): Promise<string> {
+/** Uploads a file to Planning Center and attaches it under the given owner. Returns the new file's id. */
+async function addFile(path: string, filename: string, bytes: Uint8Array, contentType: string): Promise<string> {
   const form = new FormData();
   form.append("file", new Blob([bytes as BlobPart], { type: contentType }), filename);
   const up = await fetch("https://upload.planningcenteronline.com/v2/files", {
@@ -284,15 +284,17 @@ export async function addServiceTypeFile(
   const uploaded: any = await up.json();
   const uploadId: string | undefined = uploaded.data?.[0]?.id;
   if (!uploadId) throw new Error("PCO upload returned no file id");
-  const json: any = await pcoFetch(`/service_types/${serviceTypeId}/attachments`, {
+  const json: any = await pcoFetch(path, {
     method: "POST",
     body: JSON.stringify({ data: { type: "Attachment", attributes: { file_upload_identifier: uploadId, filename } } }),
   });
-  return String(json.data?.id);
+  const id = json.data?.id;
+  if (!id) throw new Error("PCO attachment returned no id");
+  return String(id);
 }
 
-export async function deleteServiceTypeFile(serviceTypeId: string, attachmentId: string): Promise<void> {
-  const res = await fetch(`${PCO_SERVICES_BASE}/service_types/${serviceTypeId}/attachments/${attachmentId}`, {
+async function deleteFile(path: string, attachmentId: string): Promise<void> {
+  const res = await fetch(`${PCO_SERVICES_BASE}${path}/${attachmentId}`, {
     method: "DELETE",
     headers: { Authorization: authHeader(), Accept: "application/json" },
   });
@@ -301,3 +303,15 @@ export async function deleteServiceTypeFile(serviceTypeId: string, attachmentId:
     throw new Error(`PCO Services ${res.status}: ${body.slice(0, 300)}`);
   }
 }
+
+export const listServiceTypeFiles = (serviceTypeId: string) => listFiles(serviceTypeFilesPath(serviceTypeId));
+export const deleteServiceTypeFile = (serviceTypeId: string, attachmentId: string) =>
+  deleteFile(serviceTypeFilesPath(serviceTypeId), attachmentId);
+
+export const listPlanItemFiles = (serviceTypeId: string, planId: string, itemId: string) =>
+  listFiles(planItemFilesPath(serviceTypeId, planId, itemId));
+export const addPlanItemFile = (
+  serviceTypeId: string, planId: string, itemId: string, filename: string, bytes: Uint8Array, contentType: string,
+) => addFile(planItemFilesPath(serviceTypeId, planId, itemId), filename, bytes, contentType);
+export const deletePlanItemFile = (serviceTypeId: string, planId: string, itemId: string, attachmentId: string) =>
+  deleteFile(planItemFilesPath(serviceTypeId, planId, itemId), attachmentId);

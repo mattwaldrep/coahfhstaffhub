@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/require-auth";
-import { isSlideJpeg, slideFilename, supersededSlideIds } from "@/lib/events-slide";
+import { findSlideItemId, isPlanForSunday, isSlideJpeg, slideFilename, supersededSlideIds } from "@/lib/events-slide";
 
-type SaveResult = { ok: true; filename: string; serviceName: string } | { ok: false; error: string };
+type SaveResult = { ok: true; filename: string; planDate: string } | { ok: false; error: string };
 
 export const saveEventsSlideToPco = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -26,17 +26,34 @@ export const saveEventsSlideToPco = createServerFn({ method: "POST" })
       if (!serviceTypeId) return { ok: false, error: "No Sunday service is set in Settings → Planning Center Services." };
       const pco = await import("@/server/pco-services.server");
       const filename = slideFilename(data.sundayIso);
-      const [serviceType, before] = await Promise.all([pco.getServiceType(serviceTypeId), pco.listServiceTypeFiles(serviceTypeId)]);
-      const newId = await pco.addServiceTypeFile(serviceTypeId, filename, bytes, "image/jpeg");
-      // Only the newest slide stays: remove the ones the Hub saved before. A failed clean-up never fails the save.
+      // Attach to Announcement 1 in the selected Sunday's own plan, never a later plan standing in for it.
+      const plan = await pco.findNextUpcomingPlan(serviceTypeId, data.sundayIso);
+      if (!plan || !isPlanForSunday(plan.sort_date, data.sundayIso)) {
+        return { ok: false, error: `There's no Planning Center plan for ${data.sundayIso}, so the slide wasn't saved.` };
+      }
+      const itemId = findSlideItemId(await pco.listPlanItems(serviceTypeId, plan.id));
+      if (!itemId) {
+        return { ok: false, error: `The ${data.sundayIso} plan has no "Announcement 1" item, so the slide wasn't saved.` };
+      }
+      const before = await pco.listPlanItemFiles(serviceTypeId, plan.id, itemId);
+      const newId = await pco.addPlanItemFile(serviceTypeId, plan.id, itemId, filename, bytes, "image/jpeg");
+      // Only the newest slide stays: remove the ones the Hub attached here before, and any it left in the
+      // service type files (the earlier destination). A failed clean-up never fails the save.
       for (const id of supersededSlideIds(before, newId)) {
         try {
-          await pco.deleteServiceTypeFile(serviceTypeId, id);
+          await pco.deletePlanItemFile(serviceTypeId, plan.id, itemId, id);
         } catch (e) {
           console.error("Removing earlier events slide failed", e);
         }
       }
-      return { ok: true, filename, serviceName: serviceType.name };
+      try {
+        for (const id of supersededSlideIds(await pco.listServiceTypeFiles(serviceTypeId), newId)) {
+          await pco.deleteServiceTypeFile(serviceTypeId, id);
+        }
+      } catch (e) {
+        console.error("Removing events slide from service type files failed", e);
+      }
+      return { ok: true, filename, planDate: data.sundayIso };
     } catch (e) {
       console.error("Save events slide to PCO failed", e);
       return { ok: false, error: "Couldn't save the slide to Planning Center. Please try again." };

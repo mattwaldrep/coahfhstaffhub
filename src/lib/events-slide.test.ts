@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SLIDE, eventFromAnnouncement, isSlideJpeg, layoutSlide, slideFilename, supersededSlideIds, type Measure } from "./events-slide";
+import { SLIDE, eventFromAnnouncement, findSlideItemId, isPlanForSunday, isSlideJpeg, layoutSlide, slideFilename, supersededSlideIds, type Measure } from "./events-slide";
 
 // Roughly Late Serif's average character width.
 const measure: Measure = (text, size) => text.length * size * 0.48;
@@ -58,5 +58,20 @@ describe("events slide", () => {
     expect(isSlideJpeg(jpeg(1920, 1080))).toBe(true);
     expect(isSlideJpeg(jpeg(800, 600))).toBe(false);
     expect(isSlideJpeg(new TextEncoder().encode("%PDF-1.7 not an image at all....."))).toBe(false);
+  });
+
+  it("attaches the slide to Announcement 1 only", () => {
+    const items = [
+      { id: "1", title: "Announcements Loop" },
+      { id: "2", title: "Announcement 2" },
+      { id: "3", title: " announcement  1 " },
+    ];
+    expect(findSlideItemId(items)).toBe("3");
+    expect(findSlideItemId(items.slice(0, 2))).toBeNull();
+  });
+
+  it("only accepts the selected Sunday's own plan", () => {
+    expect(isPlanForSunday("2026-12-06T10:00:00Z", "2026-12-06")).toBe(true);
+    expect(isPlanForSunday("2026-12-13T10:00:00Z", "2026-12-06")).toBe(false);
   });
 });

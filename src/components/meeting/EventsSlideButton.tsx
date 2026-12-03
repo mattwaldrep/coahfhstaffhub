@@ -107,7 +107,7 @@ export function EventsSlideButton({ sundayIso, announcements }: { sundayIso: str
       });
       const res = await saveFn({ data: { sundayIso, jpgBase64: dataUrl.slice(dataUrl.indexOf(",") + 1) } });
       if (!res.ok) { toast.error(res.error); return; }
-      toast.success(`Saved to the ${res.serviceName} files in Planning Center.`, { description: res.filename });
+      toast.success(`Attached to Announcement 1 in the ${res.planDate} plan in Planning Center.`, { description: res.filename });
     } catch (e) {
       console.error(e);
       toast.error("Couldn't save the slide to Planning Center. Please try again.");
@@ -129,7 +129,7 @@ export function EventsSlideButton({ sundayIso, announcements }: { sundayIso: str
           <DialogHeader>
             <DialogTitle>Upcoming Events slide</DialogTitle>
             <DialogDescription>
-              Filled in from this Sunday's announcements. Edit anything, then download the image or save it to the service type files in Planning Center.
+              Filled in from this Sunday's announcements. Edit anything, then download the image or attach it to Announcement 1 in this Sunday's plan in Planning Center.
             </DialogDescription>
           </DialogHeader>
 
