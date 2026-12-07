@@ -42,6 +42,7 @@ import { autoPushIfEnabled, setActionItemCompleted } from "@/lib/google-tasks.fu
 import { SundayOpsSection } from "@/components/meeting/SundayOpsSection";
 import { PcoFormSection } from "@/components/meeting/PcoFormSection";
 import { ConnectCardsSection } from "@/components/meeting/ConnectCardsSection";
+import { CashAttestationSection } from "@/components/meeting/CashAttestationSection";
 import { listFirstStepSubmissions, listNextStepSubmissions } from "@/lib/pco-forms.functions";
 import { listConnectCardSubmissions } from "@/lib/connect-cards.functions";
 
@@ -525,6 +526,7 @@ const DEFAULT_SECTION_ORDER: string[] = [
   "divider:recurring",
   "sunday-review",
   "sunday-ops",
+  "cash-attestation",
   "last-week-events",
   "first-step-cards",
   "connect-cards",
@@ -733,6 +735,7 @@ function buildSectionBlocks(p: SortableBodyProps): SectionBlock[] {
     { id: "divider:recurring", isDivider: true, node: <SectionDivider label="Recurring Agenda Items" /> },
     { id: "sunday-review", node: <SundayReviewSection meetingId={meeting.id} meetingDate={meeting.meeting_date} /> },
     { id: "sunday-ops", node: <SundayOpsSection meetingId={meeting.id} meetingDate={meeting.meeting_date} /> },
+    { id: "cash-attestation", node: <CashAttestationSection meetingId={meeting.id} meetingDate={meeting.meeting_date} /> },
     { id: "last-week-events", node: <LastWeekEventsSection meetingId={meeting.id} meetingDate={meeting.meeting_date} /> },
     {
       id: "first-step-cards",
