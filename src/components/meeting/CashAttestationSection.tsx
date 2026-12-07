@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { StandingSection, NotesField } from "@/components/meeting/MeetingSections";
 import { listCashAttestations } from "@/lib/cash-attestation.functions";
+import { CashDepositSummary } from "@/components/cash-giving/CashDepositSummary";
 
 export function CashAttestationSection({ meetingId, meetingDate }: { meetingId: string; meetingDate: string }) {
   const fetcher = useServerFn(listCashAttestations);
@@ -40,6 +41,8 @@ export function CashAttestationSection({ meetingId, meetingDate }: { meetingId: 
             </span>
           ) : null}
         </div>
+
+        {!isLoading && <CashDepositSummary meetingDate={meetingDate} />}
 
         {isLoading ? (
           <div className="text-sm text-muted-foreground flex items-center gap-2">

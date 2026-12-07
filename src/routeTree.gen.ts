@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CalendarRouteImport } from './routes/calendar'
+import { Route as CashGivingRouteImport } from './routes/cash-giving'
 import { Route as CgCoachingRouteImport } from './routes/cg-coaching'
 import { Route as ChecklistsRouteImport } from './routes/checklists'
 import { Route as CommsChannelsRouteImport } from './routes/comms-channels'
@@ -85,6 +86,11 @@ const IndexRoute = IndexRouteImport.update({
 const CalendarRoute = CalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CashGivingRoute = CashGivingRouteImport.update({
+  id: '/cash-giving',
+  path: '/cash-giving',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CgCoachingRoute = CgCoachingRouteImport.update({
@@ -435,6 +441,7 @@ const ApiPublicMissionsInquiryTokenRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
+  '/cash-giving': typeof CashGivingRoute
   '/cg-coaching': typeof CgCoachingRouteWithChildren
   '/checklists': typeof ChecklistsRoute
   '/comms-channels': typeof CommsChannelsRoute
@@ -504,6 +511,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
+  '/cash-giving': typeof CashGivingRoute
   '/checklists': typeof ChecklistsRoute
   '/comms-channels': typeof CommsChannelsRoute
   '/decisions': typeof DecisionsRoute
@@ -570,6 +578,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/calendar': typeof CalendarRoute
+  '/cash-giving': typeof CashGivingRoute
   '/cg-coaching': typeof CgCoachingRouteWithChildren
   '/checklists': typeof ChecklistsRoute
   '/comms-channels': typeof CommsChannelsRoute
@@ -641,6 +650,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/calendar'
+    | '/cash-giving'
     | '/cg-coaching'
     | '/checklists'
     | '/comms-channels'
@@ -710,6 +720,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/calendar'
+    | '/cash-giving'
     | '/checklists'
     | '/comms-channels'
     | '/decisions'
@@ -775,6 +786,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/calendar'
+    | '/cash-giving'
     | '/cg-coaching'
     | '/checklists'
     | '/comms-channels'
@@ -845,6 +857,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CalendarRoute: typeof CalendarRoute
+  CashGivingRoute: typeof CashGivingRoute
   CgCoachingRoute: typeof CgCoachingRouteWithChildren
   ChecklistsRoute: typeof ChecklistsRoute
   CommsChannelsRoute: typeof CommsChannelsRoute
@@ -911,6 +924,13 @@ declare module '@tanstack/react-router' {
       path: '/calendar'
       fullPath: '/calendar'
       preLoaderRoute: typeof CalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cash-giving': {
+      id: '/cash-giving'
+      path: '/cash-giving'
+      fullPath: '/cash-giving'
+      preLoaderRoute: typeof CashGivingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cg-coaching': {
@@ -1460,6 +1480,7 @@ const MinistryPlansPlanIdRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CalendarRoute: CalendarRoute,
+  CashGivingRoute: CashGivingRoute,
   CgCoachingRoute: CgCoachingRouteWithChildren,
   ChecklistsRoute: ChecklistsRoute,
   CommsChannelsRoute: CommsChannelsRoute,

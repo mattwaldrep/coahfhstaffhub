@@ -38,6 +38,7 @@ import {
   ChevronRight,
   UsersRound,
   HandHeart,
+  Banknote,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import coahMark from "@/assets/coah-mark.png.asset.json";
@@ -79,6 +80,7 @@ export function AppSidebar() {
       icon: ClipboardList,
       children: [
         { to: "/sunday-review", label: "Sunday Review", icon: ClipboardCheck },
+        ...(isCore || hasRole("meeting") ? [{ to: "/cash-giving", label: "Cash Giving", icon: Banknote }] : []),
       ],
     },
     {

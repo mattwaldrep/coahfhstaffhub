@@ -1,0 +1,72 @@
+import { describe, it, expect } from "vitest";
+import {
+  buildLedger,
+  chicagoDate,
+  findCashAmountCents,
+  matchDeposits,
+  meetingSundays,
+  parseMoneyToCents,
+  sundayOnOrBefore,
+  type CashDeposit,
+  type CashIntake,
+} from "./cash-giving";
+
+const intake = (id: string, sunday_date: string, amount_cents: number | null): CashIntake => ({
+  id, sunday_date, amount_cents, submitted_by: null, submitted_at: null, attestation_id: null, amount_edited: false, notes: null,
+});
+const deposit = (id: string, deposit_date: string, amount_cents: number): CashDeposit => ({
+  id, deposit_date, amount_cents, receipt_path: "x", notes: null, submitter_name: null, created_at: `${deposit_date}T15:00:00Z`,
+});
+
+describe("reading the counted total", () => {
+  it("reads the Cash counted answer from the Sunday Ops form", () => {
+    expect(
+      findCashAmountCents([
+        { kind: "field", label: "Name", value: "Ann" },
+        { kind: "field", label: "Name of second member", value: "Bo" },
+        { kind: "field", label: "Cash counted", value: "412.5" },
+      ]),
+    ).toBe(41250);
+  });
+  it("leaves the total blank rather than guessing from a non-amount", () => {
+    expect(findCashAmountCents([{ kind: "field", label: "Cash counted", value: "about 400" }])).toBeNull();
+  });
+  it("parses money with symbols and commas", () => {
+    expect(parseMoneyToCents("$1,234.50")).toBe(123450);
+    expect(parseMoneyToCents("12.345")).toBeNull();
+  });
+});
+
+describe("which Sunday a count belongs to", () => {
+  it("files a late Sunday-night submission under that Sunday in Central time", () => {
+    expect(sundayOnOrBefore(chicagoDate("2026-12-07T03:18:07Z"))).toBe("2026-12-06");
+  });
+  it("at a Wednesday meeting, views the past Sunday and deposits the one before", () => {
+    expect(meetingSundays("2026-12-09")).toEqual({ thisSunday: "2026-12-06", previousSunday: "2026-11-29" });
+  });
+});
+
+describe("matching deposits to cash intake by total", () => {
+  it("matches a deposit to the intake with the identical total", () => {
+    const m = matchDeposits([intake("a", "2026-11-29", 41250), intake("b", "2026-12-06", 30000)], [deposit("d", "2026-12-09", 41250)]);
+    expect(m.get("d")).toBe("a");
+  });
+  it("does not match when the totals differ, even by a cent", () => {
+    const rows = buildLedger([intake("a", "2026-11-29", 41250)], [deposit("d", "2026-12-02", 41249)]);
+    expect(rows.map((r) => r.status).sort()).toEqual(["awaiting", "unmatched_deposit"]);
+  });
+  it("uses each intake once and settles the oldest Sunday first", () => {
+    const m = matchDeposits(
+      [intake("a", "2026-11-22", 20000), intake("b", "2026-11-29", 20000)],
+      [deposit("d1", "2026-12-02", 20000), deposit("d2", "2026-12-03", 20000), deposit("d3", "2026-12-04", 20000)],
+    );
+    expect([m.get("d1"), m.get("d2"), m.get("d3")]).toEqual(["a", "b", undefined]);
+  });
+  it("never matches a deposit to a Sunday after the deposit", () => {
+    expect(matchDeposits([intake("a", "2026-12-06", 20000)], [deposit("d", "2026-12-02", 20000)]).size).toBe(0);
+  });
+  it("flags an intake with no total instead of matching it", () => {
+    const rows = buildLedger([intake("a", "2026-11-29", null)], []);
+    expect(rows[0]?.status).toBe("needs_total");
+  });
+});
