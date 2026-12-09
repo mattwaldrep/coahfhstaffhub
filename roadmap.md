@@ -20,3 +20,5 @@
 - [x] PCO Calendar phase 4: PCO view is now the main calendar at /calendar (/calendar/pco redirects); old calendar is read-only at /calendar/archive; staff meeting picker, meeting event lists, dashboard Next 7 days, exports, and the public calendar all read PCO; planning cycles retired (pages, sidebar, cron hooks removed, tables deprecated). Registrations import queue left in place pending Matt's decision. Signed-in preview verified; typecheck and 24 tests passed.
 - [x] PCO beta filters inverted to exclusion-based (all on by default, click to hide) with per-user saved default view; verified signed-in (hide feed/tag, persist after reload, reset).
 - [x] Events Slide: save to the PCO service type files, replacing earlier Hub slides (user chose "Replace the last one")
+
+- [x] Retire Finance navigation and page while preserving Cash Giving, Annual Planning budgets, and stored history; signed-in menu and old-bookmark redirect verified; 14 Cash Giving tests passed.

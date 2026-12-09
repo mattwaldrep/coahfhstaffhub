@@ -33,7 +33,7 @@ type ElderTier = "none" | "elder_candidate" | "elder";
 type DeaconTier = "none" | "deacon" | "chair_of_deacons";
 
 const STAFF_TIERS: { value: StaffTier; label: string; desc: string }[] = [
-  { value: "core", label: "Staff Pastor (Core)", desc: "Full admin. Manages users, finance, elder settings, everything." },
+  { value: "core", label: "Staff Pastor (Core)", desc: "Full admin. Manages users, elder settings, everything." },
   { value: "meeting", label: "Meeting", desc: "Staff meeting, Sunday Review, and most day-to-day modules." },
   { value: "extended", label: "Extended", desc: "Read-only across most modules. Default for new invites." },
 ];

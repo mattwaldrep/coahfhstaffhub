@@ -127,7 +127,6 @@ export function AppSidebar() {
           } as NavItem,
         ]
       : []),
-    ...(isCore ? [{ to: "/finance", label: "Finance", icon: Wallet }] : []),
     { to: "/settings", label: "Settings", icon: SettingsIcon },
   ];
 
