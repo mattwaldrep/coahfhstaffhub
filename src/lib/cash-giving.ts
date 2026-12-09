@@ -36,6 +36,8 @@ export type LedgerRow = {
   intake: CashIntake | null;
   deposit: CashDeposit | null;
   status: LedgerStatus;
+  /** How many Sundays this line's deposit pays for; 0 when the line has no matched deposit. */
+  covers: number;
 };
 
 /** "$1,234.50" or "412.5" to cents; null when it is not a plain money amount. */
@@ -94,13 +96,56 @@ export function meetingSundays(meetingDate: string): { thisSunday: string; previ
   return { thisSunday, previousSunday: addDaysIso(thisSunday, -7) };
 }
 
+/** Most Sundays one deposit is searched against, so the search stays quick. */
+const MAX_COMBINATION_CANDIDATES = 20;
+
 /**
- * A deposit matches a cash intake only when the totals are identical. Each
- * intake is used once; the oldest outstanding Sunday is settled first, and a
- * deposit never matches a Sunday that came after it.
- * Returns deposit id -> intake id.
+ * The outstanding Sundays a deposit total pays for. `open` is oldest first.
+ * A single Sunday with the identical total wins; otherwise a run of
+ * back-to-back outstanding Sundays that adds up to the total; otherwise any
+ * group of outstanding Sundays that adds up to it, oldest first. Null when
+ * nothing adds up to the total exactly.
  */
-export function matchDeposits(intakes: CashIntake[], deposits: CashDeposit[]): Map<string, string> {
+export function findIntakesForTotal(open: CashIntake[], totalCents: number): CashIntake[] | null {
+  if (totalCents <= 0) return null;
+  const single = open.find((i) => i.amount_cents === totalCents);
+  if (single) return [single];
+  const pool = open.filter((i) => (i.amount_cents ?? 0) > 0 && (i.amount_cents ?? 0) < totalCents);
+  for (let start = 0; start < pool.length; start++) {
+    let sum = 0;
+    for (let end = start; end < pool.length; end++) {
+      sum += pool[end]?.amount_cents ?? 0;
+      if (sum === totalCents) return pool.slice(start, end + 1);
+      if (sum > totalCents) break;
+    }
+  }
+  const recent = pool.slice(-MAX_COMBINATION_CANDIDATES);
+  const picked: CashIntake[] = [];
+  const search = (from: number, remaining: number): boolean => {
+    if (remaining === 0) return true;
+    for (let i = from; i < recent.length; i++) {
+      const item = recent[i];
+      const amount = item?.amount_cents ?? 0;
+      if (!item || amount > remaining) continue;
+      picked.push(item);
+      if (search(i + 1, remaining - amount)) return true;
+      picked.pop();
+    }
+    return false;
+  };
+  return search(0, totalCents) ? [...picked] : null;
+}
+
+/**
+ * A deposit matches cash intake only when the totals are identical: either
+ * one Sunday's total, or several outstanding Sundays whose totals add up to
+ * the deposit (cash held and banked together). Each intake is used once, a
+ * deposit never matches a Sunday that came after it, and single-Sunday
+ * matches are settled before combined ones so a combined deposit cannot take
+ * a Sunday that has its own deposit.
+ * Returns deposit id -> intake ids, oldest Sunday first.
+ */
+export function matchDeposits(intakes: CashIntake[], deposits: CashDeposit[]): Map<string, string[]> {
   const open = [...intakes]
     .filter((i) => i.amount_cents != null)
     .sort((a, b) => a.sunday_date.localeCompare(b.sunday_date) || a.id.localeCompare(b.id));
@@ -108,36 +153,57 @@ export function matchDeposits(intakes: CashIntake[], deposits: CashDeposit[]): M
     (a, b) => a.deposit_date.localeCompare(b.deposit_date) || a.created_at.localeCompare(b.created_at),
   );
   const used = new Set<string>();
-  const out = new Map<string, string>();
+  const out = new Map<string, string[]>();
   for (const d of queue) {
     const hit = open.find(
       (i) => !used.has(i.id) && i.amount_cents === d.amount_cents && i.sunday_date <= d.deposit_date,
     );
     if (!hit) continue;
     used.add(hit.id);
-    out.set(d.id, hit.id);
+    out.set(d.id, [hit.id]);
+  }
+  for (const d of queue) {
+    if (out.has(d.id)) continue;
+    const available = open.filter((i) => !used.has(i.id) && i.sunday_date <= d.deposit_date);
+    const hits = findIntakesForTotal(available, d.amount_cents);
+    if (!hits) continue;
+    for (const h of hits) used.add(h.id);
+    out.set(d.id, hits.map((h) => h.id));
   }
   return out;
 }
 
-/** One line per Sunday intake, plus a line for each deposit that matched nothing; newest first. */
+/**
+ * One line per Sunday intake, plus a line for each deposit that matched
+ * nothing; newest first. A deposit covering several Sundays appears on each
+ * of their lines, with `covers` giving how many.
+ */
 export function buildLedger(intakes: CashIntake[], deposits: CashDeposit[]): LedgerRow[] {
   const matches = matchDeposits(intakes, deposits);
   const depositByIntake = new Map<string, CashDeposit>();
   for (const d of deposits) {
-    const intakeId = matches.get(d.id);
-    if (intakeId) depositByIntake.set(intakeId, d);
+    for (const intakeId of matches.get(d.id) ?? []) depositByIntake.set(intakeId, d);
   }
   const rows: LedgerRow[] = intakes.map((intake) => {
     const deposit = depositByIntake.get(intake.id) ?? null;
     const status: LedgerStatus = deposit ? "deposited" : intake.amount_cents == null ? "needs_total" : "awaiting";
-    return { key: `i-${intake.id}`, date: intake.sunday_date, intake, deposit, status };
+    const covers = deposit ? (matches.get(deposit.id)?.length ?? 1) : 0;
+    return { key: `i-${intake.id}`, date: intake.sunday_date, intake, deposit, status, covers };
   });
   for (const d of deposits) {
     if (matches.has(d.id)) continue;
-    rows.push({ key: `d-${d.id}`, date: d.deposit_date, intake: null, deposit: d, status: "unmatched_deposit" });
+    rows.push({ key: `d-${d.id}`, date: d.deposit_date, intake: null, deposit: d, status: "unmatched_deposit", covers: 0 });
   }
   return rows.sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key));
+}
+
+/** Sundays with a counted total and no deposit yet, oldest first. */
+export function outstandingIntakes(rows: LedgerRow[]): CashIntake[] {
+  return rows
+    .filter((r) => r.status === "awaiting")
+    .map((r) => r.intake)
+    .filter((i): i is CashIntake => i != null)
+    .sort((a, b) => a.sunday_date.localeCompare(b.sunday_date) || a.id.localeCompare(b.id));
 }
 
 export function summarizeLedger(rows: LedgerRow[], year: string) {
@@ -157,7 +223,7 @@ export function summarizeLedger(rows: LedgerRow[], year: string) {
     }
     if (!r.date.startsWith(year)) continue;
     counted += r.intake?.amount_cents ?? 0;
-    if (r.status === "deposited") deposited += r.deposit?.amount_cents ?? 0;
+    if (r.status === "deposited") deposited += r.intake?.amount_cents ?? 0;
   }
   return { counted, deposited, awaiting, awaitingCents, unmatched };
 }

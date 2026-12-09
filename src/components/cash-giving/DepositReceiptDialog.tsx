@@ -11,21 +11,30 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { submitCashDeposit } from "@/lib/cash-giving.functions";
-import { RECEIPT_BUCKET, formatCents, parseMoneyToCents } from "@/lib/cash-giving";
+import { RECEIPT_BUCKET, findIntakesForTotal, formatCents, parseMoneyToCents, type CashIntake } from "@/lib/cash-giving";
 
 export type ExpectedIntake = { sundayDate: string; amountCents: number | null };
 
 const day = (d: string) => format(new Date(`${d}T12:00:00`), "EEE MMM d");
 
+function listDays(dates: string[]): string {
+  const names = dates.map(day);
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 export function DepositReceiptDialog({
   open,
   onOpenChange,
   expected,
+  outstanding = [],
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** The Sunday this deposit is expected to cover, when opened from the meeting. */
   expected?: ExpectedIntake | null;
+  /** Sundays still awaiting a deposit, oldest first; one deposit may cover several of them. */
+  outstanding?: CashIntake[];
 }) {
   const qc = useQueryClient();
   const submit = useServerFn(submitCashDeposit);
@@ -43,7 +52,10 @@ export function DepositReceiptDialog({
   }, [open]);
 
   const cents = parseMoneyToCents(amount);
-  const differs = expected?.amountCents != null && cents != null && cents !== expected.amountCents;
+  const eligible = outstanding.filter((i) => !depositDate || i.sunday_date <= depositDate);
+  const covered = cents != null ? findIntakesForTotal(eligible, cents) : null;
+  const outstandingTotal = outstanding.reduce((s, i) => s + (i.amount_cents ?? 0), 0);
+  const noMatch = cents != null && cents > 0 && !covered && (outstanding.length > 0 || expected?.amountCents != null);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -63,7 +75,7 @@ export function DepositReceiptDialog({
     },
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: ["cash-giving-log"] });
-      if (res.matchedSunday) toast.success(`Deposit matched to the ${day(res.matchedSunday)} cash giving.`);
+      if (res.matchedSundays.length) toast.success(`Deposit matched to the ${listDays(res.matchedSundays)} cash giving.`);
       else toast.warning("Deposit saved, but its total doesn't match any cash giving in the log.");
       onOpenChange(false);
     },
@@ -81,6 +93,9 @@ export function DepositReceiptDialog({
                 ? `Cash giving counted on ${day(expected.sundayDate)}: ${formatCents(expected.amountCents)}.`
                 : `No cash total is logged for ${day(expected.sundayDate)} yet.`
               : "The deposit is matched to a Sunday's cash giving by its total."}
+            {outstanding.length > 1
+              ? ` ${outstanding.length} Sundays are awaiting deposit, ${formatCents(outstandingTotal)} in all. One deposit can cover several Sundays when its total equals their sum.`
+              : ""}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -107,10 +122,14 @@ export function DepositReceiptDialog({
               />
             </div>
           </div>
-          {differs && expected?.amountCents != null ? (
+          {covered ? (
+            <p className="text-sm text-primary">
+              Matches the cash giving for {listDays(covered.map((i) => i.sunday_date))}.
+            </p>
+          ) : noMatch ? (
             <p className="text-sm text-destructive">
-              This doesn't match the {formatCents(expected.amountCents)} counted on {day(expected.sundayDate)}. You can
-              still save it; it will show as unmatched in the log.
+              This doesn't match any Sunday awaiting deposit, or any group of them added together. You can still save
+              it; it will show as unmatched in the log.
             </p>
           ) : null}
           <div className="space-y-1.5">

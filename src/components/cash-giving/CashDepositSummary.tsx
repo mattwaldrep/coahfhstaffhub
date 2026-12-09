@@ -5,7 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { getCashGivingLog } from "@/lib/cash-giving.functions";
-import { buildLedger, formatCents, meetingSundays, type LedgerRow } from "@/lib/cash-giving";
+import { buildLedger, formatCents, meetingSundays, outstandingIntakes, type LedgerRow } from "@/lib/cash-giving";
 import { DepositReceiptDialog } from "./DepositReceiptDialog";
 
 const day = (d: string) => format(new Date(`${d}T12:00:00`), "EEE MMM d");
@@ -31,6 +31,8 @@ export function CashDepositSummary({ meetingDate }: { meetingDate: string }) {
   const lastTotal = total(lastWeek);
   const lastDeposited = lastWeek.length > 0 && lastWeek.every((r) => r.status === "deposited");
   const lastDeposit = lastWeek.find((r) => r.deposit)?.deposit;
+  const outstanding = outstandingIntakes(ledger).filter((i) => i.sunday_date <= previousSunday);
+  const outstandingTotal = outstanding.reduce((s, i) => s + (i.amount_cents ?? 0), 0);
 
   return (
     <div className="rounded-md border border-border bg-muted/40 p-3 space-y-3">
@@ -55,6 +57,12 @@ export function CashDepositSummary({ meetingDate }: { meetingDate: string }) {
           ) : null}
         </div>
       </div>
+      {outstanding.length > 1 ? (
+        <div className="text-xs text-destructive">
+          {outstanding.length} Sundays awaiting deposit ({outstanding.map((i) => day(i.sunday_date)).join(", ")}):{" "}
+          {formatCents(outstandingTotal)} in all. One receipt for that total covers them all.
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" onClick={() => setOpen(true)}>
           Submit deposit receipt
@@ -67,6 +75,7 @@ export function CashDepositSummary({ meetingDate }: { meetingDate: string }) {
         open={open}
         onOpenChange={setOpen}
         expected={lastDeposited ? null : { sundayDate: previousSunday, amountCents: lastTotal }}
+        outstanding={outstanding}
       />
     </div>
   );

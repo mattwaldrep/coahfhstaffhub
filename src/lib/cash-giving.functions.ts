@@ -70,9 +70,11 @@ export const submitCashDeposit = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(error.message);
     const { intakes, deposits } = await loadLog(context.supabase);
-    const intakeId = matchDeposits(intakes, deposits).get(row.id);
-    const matched = intakes.find((i) => i.id === intakeId);
-    return { id: row.id as string, matchedSunday: matched?.sunday_date ?? null };
+    const intakeIds = matchDeposits(intakes, deposits).get(row.id) ?? [];
+    const matchedSundays = intakeIds
+      .map((id) => intakes.find((i) => i.id === id)?.sunday_date)
+      .filter((d): d is string => d != null);
+    return { id: row.id as string, matchedSundays };
   });
 
 export const deleteCashDeposit = createServerFn({ method: "POST" })

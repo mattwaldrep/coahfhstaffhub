@@ -27,6 +27,7 @@ import {
   type CashDeposit,
   type CashIntake,
   type LedgerStatus,
+  outstandingIntakes,
 } from "@/lib/cash-giving";
 
 export const Route = createFileRoute("/cash-giving")({
@@ -112,7 +113,7 @@ function Body() {
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold">Cash Giving &amp; Deposits</h1>
           <p className="text-sm text-muted-foreground">
-            Each Sunday's counted cash from Sunday Ops, and the bank deposit whose total matches it.
+            Each Sunday's counted cash from Sunday Ops, and the bank deposit whose total matches it. One deposit can cover several Sundays when its total equals their sum.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -198,7 +199,12 @@ function Body() {
                       "—"
                     )}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{r.deposit ? formatCents(r.deposit.amount_cents) : "—"}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {r.deposit ? formatCents(r.deposit.amount_cents) : "—"}
+                    {r.covers > 1 ? (
+                      <span className="block text-[10px] text-muted-foreground whitespace-nowrap">covers {r.covers} Sundays</span>
+                    ) : null}
+                  </TableCell>
                   <TableCell>
                     <Badge variant={STATUS[r.status].variant} className="whitespace-nowrap">
                       {STATUS[r.status].label}
@@ -223,7 +229,11 @@ function Body() {
                           aria-label="Remove deposit"
                           title="Remove deposit"
                           onClick={() => {
-                            if (confirm("Remove this deposit and its receipt?")) delDeposit.mutate(r.deposit!.id);
+                            const msg =
+                              r.covers > 1
+                                ? `Remove this deposit and its receipt? It covers ${r.covers} Sundays, which will all go back to awaiting deposit.`
+                                : "Remove this deposit and its receipt?";
+                            if (confirm(msg)) delDeposit.mutate(r.deposit!.id);
                           }}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -250,7 +260,7 @@ function Body() {
         </div>
       )}
 
-      <DepositReceiptDialog open={depositOpen} onOpenChange={setDepositOpen} />
+      <DepositReceiptDialog open={depositOpen} onOpenChange={setDepositOpen} outstanding={outstandingIntakes(rows)} />
       <IntakeDialog editing={editing} onClose={() => setEditing(null)} onSaved={refresh} />
     </div>
   );
