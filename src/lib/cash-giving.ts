@@ -140,9 +140,9 @@ export function findIntakesForTotal(open: CashIntake[], totalCents: number): Cas
  * A deposit matches cash intake only when the totals are identical: either
  * one Sunday's total, or several outstanding Sundays whose totals add up to
  * the deposit (cash held and banked together). Each intake is used once, a
- * deposit never matches a Sunday that came after it, and single-Sunday
- * matches are settled before combined ones so a combined deposit cannot take
- * a Sunday that has its own deposit.
+ * deposit never matches a Sunday that came after it. Settle each deposit in
+ * chronological order (single Sunday first, then a combined total) so later
+ * receipts cannot take Sundays already covered by an earlier deposit.
  * Returns deposit id -> intake ids, oldest Sunday first.
  */
 export function matchDeposits(intakes: CashIntake[], deposits: CashDeposit[]): Map<string, string[]> {
@@ -155,15 +155,6 @@ export function matchDeposits(intakes: CashIntake[], deposits: CashDeposit[]): M
   const used = new Set<string>();
   const out = new Map<string, string[]>();
   for (const d of queue) {
-    const hit = open.find(
-      (i) => !used.has(i.id) && i.amount_cents === d.amount_cents && i.sunday_date <= d.deposit_date,
-    );
-    if (!hit) continue;
-    used.add(hit.id);
-    out.set(d.id, [hit.id]);
-  }
-  for (const d of queue) {
-    if (out.has(d.id)) continue;
     const available = open.filter((i) => !used.has(i.id) && i.sunday_date <= d.deposit_date);
     const hits = findIntakesForTotal(available, d.amount_cents);
     if (!hits) continue;

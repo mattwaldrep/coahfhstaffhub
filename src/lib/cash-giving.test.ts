@@ -97,6 +97,33 @@ describe("matching deposits to cash intake by total", () => {
     );
     expect(m.size).toBe(0);
   });
+  it("keeps an older combined match when a later deposit repeats one Sunday's amount", () => {
+    const earlierIntakes = [intake("a", "2026-12-01", 10000), intake("b", "2026-12-08", 20000)];
+    const earlierDeposit = deposit("multi", "2026-12-10", 30000);
+    expect(matchDeposits(earlierIntakes, [earlierDeposit]).get("multi")).toEqual(["a", "b"]);
+
+    const intakes = [...earlierIntakes, intake("c", "2026-12-15", 10000)];
+    const deposits = [earlierDeposit, deposit("single", "2026-12-20", 10000)];
+    // The result must not depend on the order returned by a query.
+    const matches = matchDeposits([...intakes].reverse(), [...deposits].reverse());
+    expect(matches.get("multi")).toEqual(["a", "b"]);
+    expect(matches.get("single")).toEqual(["c"]);
+    const rows = buildLedger(intakes, deposits);
+    expect(rows.map((r) => [r.intake?.id, r.deposit?.id, r.status, r.covers])).toEqual([
+      ["c", "single", "deposited", 1],
+      ["b", "multi", "deposited", 2],
+      ["a", "multi", "deposited", 2],
+    ]);
+    expect(summarizeLedger(rows, "2026")).toMatchObject({ counted: 40000, deposited: 40000, awaiting: 0, unmatched: 0 });
+  });
+  it("does not let a later unmatched receipt take a Sunday covered by an older combined receipt", () => {
+    const intakes = [intake("a", "2026-12-01", 10000), intake("b", "2026-12-08", 20000)];
+    const deposits = [deposit("multi", "2026-12-10", 30000), deposit("extra", "2026-12-20", 10000)];
+    const matches = matchDeposits(intakes, deposits);
+    expect(matches.get("multi")).toEqual(["a", "b"]);
+    expect(matches.has("extra")).toBe(false);
+    expect(summarizeLedger(buildLedger(intakes, deposits), "2026")).toMatchObject({ deposited: 30000, awaiting: 0, unmatched: 1 });
+  });
   it("flags an intake with no total instead of matching it", () => {
     const rows = buildLedger([intake("a", "2026-11-29", null)], []);
     expect(rows[0]?.status).toBe("needs_total");

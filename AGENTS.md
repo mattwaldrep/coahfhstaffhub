@@ -20,3 +20,4 @@
 - The Cash Giving Attestation meeting card reads Sunday Ops' `public-cash-giving-attestation` endpoint (host derived from SUNDAY_OPS_FEEDBACK_URL, override with SUNDAY_OPS_CASH_ATTESTATION_URL) with `since`/`until` bounding the selected meeting's week; it is core/meeting only. Each attestation is recorded once into cash_giving_intakes (insert-only by attestation_id, so totals corrected in the Hub are never overwritten); deposit-to-intake matching is computed at read time by the pure module src/lib/cash-giving.ts and never stored, so edits and deletions cannot leave stale matches.
 
 - Retired module URLs keep redirect-only routes with no feature imports; preserve stored history and unrelated workflows to avoid destructive retirement.
+- Resolve cash deposits chronologically, trying single and combined totals for each receipt before the next; later receipts must not steal Sundays from earlier combined matches.
