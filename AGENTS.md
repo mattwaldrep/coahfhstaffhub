@@ -21,3 +21,4 @@
 
 - Retired module URLs keep redirect-only routes with no feature imports; preserve stored history and unrelated workflows to avoid destructive retirement.
 - Resolve cash deposits chronologically, trying single and combined totals for each receipt before the next; later receipts must not steal Sundays from earlier combined matches.
+- One-tap care contact uses the existing authenticated touchpoint writer; update the visible clock only after saving succeeds, and stop row-click propagation so logging does not expand the card.

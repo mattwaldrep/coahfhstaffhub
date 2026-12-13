@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { Lock, MessageSquarePlus, MessageSquare, RefreshCw, Search, Trash2, Link as LinkIcon, X, ArrowUpDown, History, UserCheck, Clock, AlertTriangle, ChevronDown } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -25,6 +27,8 @@ import { CareLoadCard } from "@/components/pastoral/CareLoadCard";
 import { TextComposerDialog } from "@/components/pastoral/TextComposerDialog";
 import { LogReplyDialog } from "@/components/pastoral/LogReplyDialog";
 import { TextThread, type TextTouchpoint } from "@/components/pastoral/TextThread";
+import { MarkContactedButton } from "@/components/pastoral/MarkContactedButton";
+import { recordContact } from "@/lib/elder-contact";
 
 // Health tags come entirely from Planning Center. Urgency ranking follows the
 // order PCO lists them in (later in the list = more urgent).
@@ -60,6 +64,8 @@ type Props = {
 
 export function PastoralCareList({ meetingId, variant = "page" }: Props) {
   const { isFullElder } = useAuth();
+  const saveContact = useServerFn(logTouchpoint);
+  const contactMutation = useMutation({ mutationFn: saveContact });
   const [people, setPeople] = useState<Person[]>([]);
   const [fields, setFields] = useState<{ assigned_elder: string; spiritual_health: string; elevated_care?: string | null } | null>(null);
   const [configured, setConfigured] = useState(true);
@@ -550,7 +556,7 @@ export function PastoralCareList({ meetingId, variant = "page" }: Props) {
           return (
             <div key={p.id}>
               <div
-                className="flex items-center justify-between px-4 py-3 hover:bg-background/40 cursor-pointer"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 hover:bg-background/40 cursor-pointer sm:flex sm:justify-between"
                 onClick={() => setExpanded(expanded === p.id ? null : p.id)}
               >
                 <div className="min-w-0 flex items-center gap-2">
@@ -564,7 +570,19 @@ export function PastoralCareList({ meetingId, variant = "page" }: Props) {
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+                  <MarkContactedButton
+                    personName={p.name}
+                    onLog={() => recordContact(p, (input) => contactMutation.mutateAsync({ data: input }), () => {
+                      setGaps((previous) => ({
+                        ...previous,
+                        [p.id]: {
+                          pco_person_id: p.id, name: p.name, assigned_elder: elder ?? null,
+                          days_since: 0, level: "green",
+                        },
+                      }));
+                    })}
+                  />
                   <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-background border border-border">
                     {health ?? "Unknown"}
                   </span>

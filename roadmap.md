@@ -1,4 +1,5 @@
 # Tasks
+- [x] Add one-tap Mark Contacted on collapsed care rows, preserving messaging; three contact tests and synthetic browser success/failure/mobile checks passed. No real pastoral records read or written.
 - [x] Add Order Of Service button (Staff Meeting Sunday section) that downloads a branded, two-page-max congregation PDF from the upcoming PCO plan; four tests passed, signed-in preview download verified and both pages inspected.
 - [x] Default the Meeting tab to today/next Wednesday; nine date tests passed, signed-in December 2 heading and previous/upcoming/next navigation verified with private content and writes blocked; build OK.
 - [x] Add manual Spotify version search and selection to the Sunday playlist review; three tests passed, signed-in real Spotify search/select/skip verified in the review control without replacing the playlist.
