@@ -25,7 +25,7 @@ export function AddPersonDialog({ open, onOpenChange, available, listError, onAd
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<{ id: string; name: string } | null>(null);
   const [stage, setStage] = useState<StageKey>("discover");
-  const [track, setTrack] = useState<TrackKey>("macro");
+  const [track, setTrack] = useState<TrackKey | null>(null);
 
   const matches = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -106,10 +106,11 @@ export function AddPersonDialog({ open, onOpenChange, available, listError, onAd
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Track</Label>
-              <Select value={placement(stage, track).track} onValueChange={(v) => isTrack(v) && setTrack(v)}>
+              <Label>Track (optional)</Label>
+              <Select value={placement(stage, track).track ?? "none"} onValueChange={(v) => v === "none" ? setTrack(null) : isTrack(v) && setTrack(v)}>
                 <SelectTrigger aria-label="Track"><SelectValue /></SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="none">Stage only</SelectItem>
                   {TRACK_KEYS.filter((t) => stageHasTrack(stage, t)).map((t) => (
                     <SelectItem key={t} value={t}>{TRACK_LABEL[t]}</SelectItem>
                   ))}

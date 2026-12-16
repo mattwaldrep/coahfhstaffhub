@@ -90,7 +90,7 @@ function Body() {
   });
 
   const mover = useMutation({
-    mutationFn: (v: { id: string; stage: StageKey; track: TrackKey }) => move({ data: v }),
+    mutationFn: (v: { id: string; stage: StageKey; track: TrackKey | null }) => move({ data: v }),
     onMutate: async (v) => {
       await qc.cancelQueries({ queryKey: boardKey });
       const before = qc.getQueryData<typeof data>(boardKey);
@@ -119,7 +119,7 @@ function Body() {
     return (data?.careList ?? []).filter((p) => !placed.has(p.id));
   }, [data, people]);
 
-  function movePerson(p: PathwayPerson, stage: StageKey, track: TrackKey) {
+  function movePerson(p: PathwayPerson, stage: StageKey, track: TrackKey | null) {
     const next = placement(stage, track);
     if (next.stage === p.stage && next.track === p.track) return;
     mover.mutate({ id: p.id, ...next });
@@ -146,7 +146,7 @@ function Body() {
   }
 
   const stages = search.stage ? STAGES.filter((s) => s.key === search.stage) : STAGES;
-  const tracks = search.track ? TRACK_KEYS.filter((t) => t === search.track) : TRACK_KEYS;
+  const tracks: (TrackKey | null)[] = search.track ? TRACK_KEYS.filter((t) => t === search.track) : [null, ...TRACK_KEYS];
   const filtered = !!(search.q || search.stage || search.track);
   const openPerson = people.find((p) => p.id === openId) ?? null;
   const columns = { gridTemplateColumns: `repeat(${stages.length}, minmax(${stages.length === 1 ? "0px" : "180px"}, 1fr))` };
@@ -192,7 +192,7 @@ function Body() {
         <Select value={search.track ?? ALL} onValueChange={(v) => setFilter("track", v === ALL ? "" : v)}>
           <SelectTrigger className="w-36" aria-label="Filter by track"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>Both tracks</SelectItem>
+            <SelectItem value={ALL}>All placements</SelectItem>
             {TRACK_KEYS.map((t) => <SelectItem key={t} value={t}>{TRACK_LABEL[t]}</SelectItem>)}
           </SelectContent>
         </Select>
@@ -324,7 +324,7 @@ function Lane({
   onStep,
 }: {
   stage: StageKey;
-  track: TrackKey;
+  track: TrackKey | null;
   people: PathwayPerson[];
   dragging: boolean;
   onDragStart: (id: string) => void;
@@ -334,7 +334,7 @@ function Lane({
   onStep: (p: PathwayPerson, dir: -1 | 1) => void;
 }) {
   const [over, setOver] = useState(false);
-  const label = `${stageLabel(stage)} ${TRACK_LABEL[track]}`;
+  const label = `${stageLabel(stage)} ${track ? TRACK_LABEL[track] : "stage only"}`;
   if (!stageHasTrack(stage, track)) {
     return (
       <div className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-border px-3 text-center text-xs text-muted-foreground">
@@ -361,7 +361,7 @@ function Lane({
       }`}
     >
       <p className="mb-1.5 flex items-center justify-between px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-        <span>{TRACK_LABEL[track]}</span>
+        <span>{track ? TRACK_LABEL[track] : "Stage only"}</span>
         <span>{people.length}</span>
       </p>
       <ul className="space-y-1.5">

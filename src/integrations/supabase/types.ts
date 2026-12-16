@@ -3203,6 +3203,7 @@ export type Database = {
           full_name: string
           id: string
           pco_person_id: string | null
+          placement_track: string | null
           stage: string
           stage_since: string
           track: string
@@ -3216,6 +3217,7 @@ export type Database = {
           full_name: string
           id?: string
           pco_person_id?: string | null
+          placement_track?: string | null
           stage?: string
           stage_since?: string
           track?: string
@@ -3228,6 +3230,7 @@ export type Database = {
           full_name?: string
           id?: string
           pco_person_id?: string | null
+          placement_track?: string | null
           stage?: string
           stage_since?: string
           track?: string

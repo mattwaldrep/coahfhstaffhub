@@ -35,6 +35,26 @@ describe("discipleship pathway", () => {
     expect(placement("deepen", "micro")).toEqual({ stage: "deepen", track: "micro" });
   });
 
+  it("allows stage-only placement in every stage, including Deploy", () => {
+    for (const s of STAGES) {
+      expect(stageHasTrack(s.key, null)).toBe(true);
+      expect(placement(s.key, null)).toEqual({ stage: s.key, track: null });
+    }
+  });
+
+  it("allows assigning a track later and returning to stage only", () => {
+    expect(placement("discover", "macro")).toEqual({ stage: "discover", track: "macro" });
+    expect(placement("discover", "micro")).toEqual({ stage: "discover", track: "micro" });
+    expect(placement("discover", null)).toEqual({ stage: "discover", track: null });
+  });
+
+  it("includes stage-only people by default but not in Macro or Micro filters", () => {
+    const people = [person({ id: "a", track: null }), person({ id: "b", track: "macro" }), person({ id: "c", track: "micro" })];
+    expect(filterPeople(people, {})).toHaveLength(3);
+    expect(filterPeople(people, { track: "macro" }).map((p) => p.id)).toEqual(["b"]);
+    expect(filterPeople(people, { track: "micro" }).map((p) => p.id)).toEqual(["c"]);
+  });
+
   it("moves one stage at a time and stops at either end", () => {
     expect(adjacentStage("discover", 1)).toBe("disciple");
     expect(adjacentStage("develop", 1)).toBe("deploy");

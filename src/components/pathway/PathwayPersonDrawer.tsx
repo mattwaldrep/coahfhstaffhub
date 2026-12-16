@@ -58,7 +58,7 @@ interface Props {
   person: PathwayPerson | null;
   redacted: boolean;
   onClose: () => void;
-  onMove: (person: PathwayPerson, stage: StageKey, track: TrackKey) => void;
+  onMove: (person: PathwayPerson, stage: StageKey, track: TrackKey | null) => void;
 }
 
 export function PathwayPersonDrawer({ person, redacted, onClose, onMove }: Props) {
@@ -155,11 +155,12 @@ function DrawerBody({ person, redacted, onClose, onMove }: Props & { person: Pat
             </Select>
           </div>
           <div className="space-y-1.5">
-            <Label>Track</Label>
-            <Select value={person.track} onValueChange={(v) => isTrack(v) && onMove(person, person.stage, v)}>
+            <Label>Track (optional)</Label>
+            <Select value={person.track ?? "none"} onValueChange={(v) => v === "none" ? onMove(person, person.stage, null) : isTrack(v) && onMove(person, person.stage, v)}>
               <SelectTrigger aria-label="Track"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {TRACK_KEYS.filter((t) => stageHasTrack(person.stage, t)).map((t) => (
+                <SelectItem value="none">Stage only</SelectItem>
+                  {TRACK_KEYS.filter((t) => stageHasTrack(person.stage, t)).map((t) => (
                   <SelectItem key={t} value={t}>{TRACK_LABEL[t]}</SelectItem>
                 ))}
               </SelectContent>

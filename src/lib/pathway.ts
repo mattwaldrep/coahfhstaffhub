@@ -74,7 +74,7 @@ export interface PathwayPerson {
   full_name: string;
   congregation: string | null;
   stage: StageKey;
-  track: TrackKey;
+  track: TrackKey | null;
   stage_since: string;
 }
 
@@ -101,13 +101,13 @@ export function stageLabel(key: string | null | undefined): string {
 }
 
 /** Whether a stage offers the given track. Deploy is Macro only. */
-export function stageHasTrack(stage: StageKey, track: TrackKey): boolean {
-  if (track === "macro") return true;
+export function stageHasTrack(stage: StageKey, track: TrackKey | null): boolean {
+  if (track === null || track === "macro") return true;
   return (STAGES.find((s) => s.key === stage)?.micro.length ?? 0) > 0;
 }
 
-/** The place a person actually lands: a track the stage lacks falls back to Macro. */
-export function placement(stage: StageKey, track: TrackKey): { stage: StageKey; track: TrackKey } {
+/** A null track keeps a person in the stage only. The place a person actually lands: a track the stage lacks falls back to Macro. */
+export function placement(stage: StageKey, track: TrackKey | null): { stage: StageKey; track: TrackKey | null } {
   return { stage, track: stageHasTrack(stage, track) ? track : "macro" };
 }
 

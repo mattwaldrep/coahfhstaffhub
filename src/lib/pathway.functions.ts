@@ -12,13 +12,13 @@ import {
   type PathwayPerson,
 } from "./pathway";
 
-const PERSON_COLS = "id, pco_person_id, full_name, congregation, stage, track, stage_since";
+const PERSON_COLS = "id, pco_person_id, full_name, congregation, stage, track:placement_track, stage_since";
 const ENTRY_COLS =
   "id, person_id, kind, body, entry_date, from_stage, from_track, to_stage, to_track, author_id, author_name, created_at";
 const idSchema = z.string().uuid();
 const congregationSchema = z.string().trim().max(80);
 const stageSchema = z.enum(STAGE_KEYS);
-const trackSchema = z.enum(TRACK_KEYS);
+const trackSchema = z.enum(TRACK_KEYS).nullable().default(null);
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -90,7 +90,8 @@ export const addPathwayPerson = createServerFn({ method: "POST" })
         full_name: (match.name.trim() || "Unnamed").slice(0, 120),
         congregation: data.congregation || null,
         stage: place.stage,
-        track: place.track,
+        placement_track: place.track,
+        track: place.track ?? "macro",
         stage_since: today,
         created_by: context.userId,
       })
@@ -132,7 +133,7 @@ export const movePathwayPerson = createServerFn({ method: "POST" })
     await assertPathwayAccess(context.supabase, context.userId);
     const { data: cur, error: readError } = await context.supabase
       .from("pathway_people")
-      .select("id, stage, track")
+      .select("id, stage, track:placement_track")
       .eq("id", data.id)
       .maybeSingle();
     if (readError) throw new Error(readError.message);
@@ -142,7 +143,7 @@ export const movePathwayPerson = createServerFn({ method: "POST" })
     const today = todayChicago();
     const { error } = await context.supabase
       .from("pathway_people")
-      .update({ stage: next.stage, track: next.track, ...(cur.stage !== next.stage ? { stage_since: today } : {}) })
+      .update({ stage: next.stage, placement_track: next.track, track: next.track ?? "macro", ...(cur.stage !== next.stage ? { stage_since: today } : {}) })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     const { error: entryError } = await context.supabase.from("pathway_entries").insert({
