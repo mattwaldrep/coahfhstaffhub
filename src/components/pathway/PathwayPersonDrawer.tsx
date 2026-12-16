@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
@@ -27,7 +27,6 @@ import {
   deletePathwayEntry,
   deletePathwayPerson,
   getPathwayEntries,
-  updatePathwayPerson,
 } from "@/lib/pathway.functions";
 import {
   ENTRY_KINDS,
@@ -78,11 +77,8 @@ function DrawerBody({ person, redacted, onClose, onMove }: Props & { person: Pat
   const fetchEntries = useServerFn(getPathwayEntries);
   const saveEntry = useServerFn(addPathwayEntry);
   const removeEntry = useServerFn(deletePathwayEntry);
-  const savePerson = useServerFn(updatePathwayPerson);
   const removePerson = useServerFn(deletePathwayPerson);
 
-  const [congregation, setCongregation] = useState(person.congregation ?? "");
-  useEffect(() => setCongregation(person.congregation ?? ""), [person.congregation]);
   const [kind, setKind] = useState<(typeof ENTRY_KINDS)[number]>("note");
   const [entryDate, setEntryDate] = useState(todayChicago());
   const [body, setBody] = useState("");
@@ -109,14 +105,6 @@ function DrawerBody({ person, redacted, onClose, onMove }: Props & { person: Pat
     onSuccess: () => refresh(),
     onError: fail("Couldn't remove that entry."),
   });
-  const saveCongregation = useMutation({
-    mutationFn: () => savePerson({ data: { id: person.id, congregation } }),
-    onSuccess: () => {
-      toast.success("Congregation saved");
-      refresh();
-    },
-    onError: fail("Couldn't save the congregation."),
-  });
   const delPerson = useMutation({
     mutationFn: () => removePerson({ data: { id: person.id } }),
     onSuccess: () => {
@@ -128,7 +116,6 @@ function DrawerBody({ person, redacted, onClose, onMove }: Props & { person: Pat
   });
 
   const entries: PathwayEntry[] = data?.entries ?? [];
-  const congregationDirty = congregation.trim() !== (person.congregation ?? "");
 
   return (
     <div className="space-y-6">
@@ -177,23 +164,6 @@ function DrawerBody({ person, redacted, onClose, onMove }: Props & { person: Pat
                 ))}
               </SelectContent>
             </Select>
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="pathway-congregation">Congregation</Label>
-          <div className="flex gap-2">
-            <Input
-              id="pathway-congregation"
-              list="pathway-congregations"
-              value={congregation}
-              maxLength={80}
-              onChange={(e) => setCongregation(e.target.value)}
-            />
-            {congregationDirty ? (
-              <Button size="sm" className="h-9" onClick={() => saveCongregation.mutate()} disabled={saveCongregation.isPending}>
-                Save
-              </Button>
-            ) : null}
           </div>
         </div>
       </section>

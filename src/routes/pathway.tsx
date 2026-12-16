@@ -19,7 +19,6 @@ import {
   TRACK_KEYS,
   TRACK_LABEL,
   adjacentStage,
-  congregationOptions,
   filterPeople,
   isStage,
   isTrack,
@@ -32,7 +31,7 @@ import {
   type TrackKey,
 } from "@/lib/pathway";
 
-type PathwaySearch = { q?: string; stage?: StageKey; track?: TrackKey; cong?: string };
+type PathwaySearch = { q?: string; stage?: StageKey; track?: TrackKey };
 type FilterKey = keyof PathwaySearch;
 
 export const Route = createFileRoute("/pathway")({
@@ -41,11 +40,9 @@ export const Route = createFileRoute("/pathway")({
     const q = s["q"];
     const stage = s["stage"];
     const track = s["track"];
-    const cong = s["cong"];
     if (typeof q === "string" && q) out.q = q.slice(0, 80);
     if (isStage(stage)) out.stage = stage;
     if (isTrack(track)) out.track = track;
-    if (typeof cong === "string" && cong) out.cong = cong.slice(0, 80);
     return out;
   },
   head: () => ({
@@ -53,6 +50,10 @@ export const Route = createFileRoute("/pathway")({
       { title: "Discipleship Pathway · COAH Leadership Hub" },
       { name: "description", content: "Where each person is on the discipleship pathway, from Discover to Deploy." },
       { name: "robots", content: "noindex" },
+      { property: "og:title", content: "Discipleship Pathway · COAH Leadership Hub" },
+      { property: "og:description", content: "Where each person is on the discipleship pathway, from Discover to Deploy." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: PathwayPage,
@@ -109,10 +110,9 @@ function Body() {
   });
 
   const people: PathwayPerson[] = useMemo(() => data?.people ?? [], [data]);
-  const congregations = useMemo(() => congregationOptions(people), [people]);
   const shown = useMemo(
-    () => filterPeople(people, { ...(search.q ? { q: search.q } : {}), ...(search.cong ? { congregation: search.cong } : {}) }),
-    [people, search.q, search.cong],
+    () => filterPeople(people, { ...(search.q ? { q: search.q } : {}) }),
+    [people, search.q],
   );
   const available = useMemo(() => {
     const placed = new Set(people.map((p) => p.pco_person_id));
@@ -131,7 +131,7 @@ function Body() {
       replace: true,
       search: (prev) => {
         const next: Record<string, string> = {};
-        for (const k of ["q", "stage", "track", "cong"] as const) {
+        for (const k of ["q", "stage", "track"] as const) {
           const v = k === key ? value : prev[k];
           if (v) next[k] = v;
         }
@@ -147,16 +147,12 @@ function Body() {
 
   const stages = search.stage ? STAGES.filter((s) => s.key === search.stage) : STAGES;
   const tracks = search.track ? TRACK_KEYS.filter((t) => t === search.track) : TRACK_KEYS;
-  const filtered = !!(search.q || search.stage || search.track || search.cong);
+  const filtered = !!(search.q || search.stage || search.track);
   const openPerson = people.find((p) => p.id === openId) ?? null;
   const columns = { gridTemplateColumns: `repeat(${stages.length}, minmax(${stages.length === 1 ? "0px" : "180px"}, 1fr))` };
 
   return (
     <div className="mx-auto max-w-[1500px] space-y-5">
-      <datalist id="pathway-congregations">
-        {congregations.map((c) => <option key={c} value={c} />)}
-      </datalist>
-
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:flex sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="font-display text-3xl font-semibold tracking-tight">Discipleship Pathway</h1>
@@ -198,13 +194,6 @@ function Body() {
           <SelectContent>
             <SelectItem value={ALL}>Both tracks</SelectItem>
             {TRACK_KEYS.map((t) => <SelectItem key={t} value={t}>{TRACK_LABEL[t]}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={search.cong ?? ALL} onValueChange={(v) => setFilter("cong", v === ALL ? "" : v)}>
-          <SelectTrigger className="w-44" aria-label="Filter by congregation"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All congregations</SelectItem>
-            {congregations.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
           </SelectContent>
         </Select>
         {filtered ? (
@@ -273,7 +262,6 @@ function Body() {
         onOpenChange={setAddOpen}
         available={available}
         listError={data?.listError ?? null}
-        congregations={congregations}
         onAdded={() => qc.invalidateQueries({ queryKey: ["pathway"] })}
       />
       <PathwayPersonDrawer
@@ -404,7 +392,7 @@ function Lane({
               <button type="button" className="min-w-0 py-1.5 text-left" onClick={() => onOpen(p.id)}>
                 <span className="block truncate text-sm font-medium">{p.full_name}</span>
                 <span className="block truncate text-[11px] text-muted-foreground">
-                  {p.congregation ? `${p.congregation} · ` : ""}since {since(p.stage_since)}
+                  since {since(p.stage_since)}
                 </span>
               </button>
               <button

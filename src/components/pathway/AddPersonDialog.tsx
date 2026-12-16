@@ -17,17 +17,15 @@ interface Props {
   /** People on the elder care list who are not on the pathway yet. */
   available: { id: string; name: string }[];
   listError: string | null;
-  congregations: string[];
   onAdded: () => void;
 }
 
-export function AddPersonDialog({ open, onOpenChange, available, listError, congregations, onAdded }: Props) {
+export function AddPersonDialog({ open, onOpenChange, available, listError, onAdded }: Props) {
   const add = useServerFn(addPathwayPerson);
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<{ id: string; name: string } | null>(null);
   const [stage, setStage] = useState<StageKey>("discover");
   const [track, setTrack] = useState<TrackKey>("macro");
-  const [congregation, setCongregation] = useState(congregations[0] ?? "");
 
   const matches = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -37,7 +35,7 @@ export function AddPersonDialog({ open, onOpenChange, available, listError, cong
   const save = useMutation({
     mutationFn: () => {
       if (!picked) throw new Error("Choose a person first.");
-      return add({ data: { pcoPersonId: picked.id, stage, track: placement(stage, track).track, congregation } });
+      return add({ data: { pcoPersonId: picked.id, stage, track: placement(stage, track).track } });
     },
     onSuccess: () => {
       toast.success(`${picked?.name ?? "Person"} added to the pathway`);
@@ -120,16 +118,7 @@ export function AddPersonDialog({ open, onOpenChange, available, listError, cong
             </div>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="pathway-add-congregation">Congregation</Label>
-            <Input
-              id="pathway-add-congregation"
-              list="pathway-congregations"
-              value={congregation}
-              maxLength={80}
-              onChange={(e) => setCongregation(e.target.value)}
-            />
-          </div>
+
         </div>
 
         <DialogFooter>
