@@ -120,6 +120,20 @@
       "when": 1796613933160,
       "tag": "0016_cash_giving_log",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797449993458,
+      "tag": "0017_discipleship_pathway",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797450131164,
+      "tag": "0018_pathway_people_pco_link",
+      "breakpoints": true
     }
   ]
 }

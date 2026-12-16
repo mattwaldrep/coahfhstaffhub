@@ -23,3 +23,4 @@
 - [x] Events Slide: save to the PCO service type files, replacing earlier Hub slides (user chose "Replace the last one")
 
 - [x] Retire Finance navigation and page while preserving Cash Giving, Annual Planning budgets, and stored history; signed-in menu and old-bookmark redirect verified; 14 Cash Giving tests passed.
+- [x] Discipleship Pathway at /pathway: five-stage board with Macro/Micro lanes, drag and arrow moves, person drawer with dated notes/prayer/milestones and move history, name/stage/track/congregation filters; staff + full elders; people from the elder care list. Six rule tests passed; signed-in preview add/move/filter/note/remove verified with redacted names, test person removed. Congregation list still awaiting Matt.

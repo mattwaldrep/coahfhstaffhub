@@ -3141,6 +3141,100 @@ export type Database = {
         }
         Relationships: []
       }
+      pathway_entries: {
+        Row: {
+          author_id: string | null
+          author_name: string | null
+          body: string
+          created_at: string
+          entry_date: string
+          from_stage: string | null
+          from_track: string | null
+          id: string
+          kind: string
+          person_id: string
+          to_stage: string | null
+          to_track: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          author_name?: string | null
+          body?: string
+          created_at?: string
+          entry_date?: string
+          from_stage?: string | null
+          from_track?: string | null
+          id?: string
+          kind: string
+          person_id: string
+          to_stage?: string | null
+          to_track?: string | null
+        }
+        Update: {
+          author_id?: string | null
+          author_name?: string | null
+          body?: string
+          created_at?: string
+          entry_date?: string
+          from_stage?: string | null
+          from_track?: string | null
+          id?: string
+          kind?: string
+          person_id?: string
+          to_stage?: string | null
+          to_track?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pathway_entries_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "pathway_people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pathway_people: {
+        Row: {
+          congregation: string | null
+          created_at: string
+          created_by: string | null
+          full_name: string
+          id: string
+          pco_person_id: string | null
+          stage: string
+          stage_since: string
+          track: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          congregation?: string | null
+          created_at?: string
+          created_by?: string | null
+          full_name: string
+          id?: string
+          pco_person_id?: string | null
+          stage?: string
+          stage_since?: string
+          track?: string
+          updated_at?: string
+        }
+        Update: {
+          congregation?: string | null
+          created_at?: string
+          created_by?: string | null
+          full_name?: string
+          id?: string
+          pco_person_id?: string | null
+          stage?: string
+          stage_since?: string
+          track?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       pco_calendar_checklist: {
         Row: {
           action_item_id: string
@@ -3652,6 +3746,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_access_pathway: { Args: { _user_id: string }; Returns: boolean }
       can_edit_sub_calendar: {
         Args: { _key: string; _user_id: string }
         Returns: boolean

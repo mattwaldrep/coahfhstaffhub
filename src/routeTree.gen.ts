@@ -22,6 +22,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MeetingRouteImport } from './routes/meeting'
 import { Route as MissionsRouteImport } from './routes/missions'
+import { Route as PathwayRouteImport } from './routes/pathway'
 import { Route as QuickNoteRouteImport } from './routes/quick-note'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RoomsRouteImport } from './routes/rooms'
@@ -141,6 +142,11 @@ const MeetingRoute = MeetingRouteImport.update({
 const MissionsRoute = MissionsRouteImport.update({
   id: '/missions',
   path: '/missions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PathwayRoute = PathwayRouteImport.update({
+  id: '/pathway',
+  path: '/pathway',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QuickNoteRoute = QuickNoteRouteImport.update({
@@ -452,6 +458,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/meeting': typeof MeetingRoute
   '/missions': typeof MissionsRoute
+  '/pathway': typeof PathwayRoute
   '/quick-note': typeof QuickNoteRoute
   '/reset-password': typeof ResetPasswordRoute
   '/rooms': typeof RoomsRoute
@@ -520,6 +527,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/meeting': typeof MeetingRoute
   '/missions': typeof MissionsRoute
+  '/pathway': typeof PathwayRoute
   '/quick-note': typeof QuickNoteRoute
   '/reset-password': typeof ResetPasswordRoute
   '/rooms': typeof RoomsRoute
@@ -589,6 +597,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/meeting': typeof MeetingRoute
   '/missions': typeof MissionsRoute
+  '/pathway': typeof PathwayRoute
   '/quick-note': typeof QuickNoteRoute
   '/reset-password': typeof ResetPasswordRoute
   '/rooms': typeof RoomsRoute
@@ -661,6 +670,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/meeting'
     | '/missions'
+    | '/pathway'
     | '/quick-note'
     | '/reset-password'
     | '/rooms'
@@ -729,6 +739,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/meeting'
     | '/missions'
+    | '/pathway'
     | '/quick-note'
     | '/reset-password'
     | '/rooms'
@@ -797,6 +808,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/meeting'
     | '/missions'
+    | '/pathway'
     | '/quick-note'
     | '/reset-password'
     | '/rooms'
@@ -868,6 +880,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MeetingRoute: typeof MeetingRoute
   MissionsRoute: typeof MissionsRoute
+  PathwayRoute: typeof PathwayRoute
   QuickNoteRoute: typeof QuickNoteRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RoomsRoute: typeof RoomsRoute
@@ -1001,6 +1014,13 @@ declare module '@tanstack/react-router' {
       path: '/missions'
       fullPath: '/missions'
       preLoaderRoute: typeof MissionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pathway': {
+      id: '/pathway'
+      path: '/pathway'
+      fullPath: '/pathway'
+      preLoaderRoute: typeof PathwayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/quick-note': {
@@ -1491,6 +1511,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MeetingRoute: MeetingRoute,
   MissionsRoute: MissionsRoute,
+  PathwayRoute: PathwayRoute,
   QuickNoteRoute: QuickNoteRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RoomsRoute: RoomsRoute,

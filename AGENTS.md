@@ -22,3 +22,4 @@
 - Retired module URLs keep redirect-only routes with no feature imports; preserve stored history and unrelated workflows to avoid destructive retirement.
 - Resolve cash deposits chronologically, trying single and combined totals for each receipt before the next; later receipts must not steal Sundays from earlier combined matches.
 - One-tap care contact uses the existing authenticated touchpoint writer; update the visible clock only after saving succeeds, and stop row-click propagation so logging does not expand the card.
+- Discipleship Pathway names are resolved at read time from the elder care list (fetchCareList) by pco_person_id, with access defined once in can_access_pathway and mirrored in PATHWAY_ROLES; this keeps preview redaction intact, so never return the stored full_name or entry bodies on a non-published host.

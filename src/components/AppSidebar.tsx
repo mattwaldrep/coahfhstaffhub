@@ -39,6 +39,7 @@ import {
   UsersRound,
   HandHeart,
   Banknote,
+  Milestone,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import coahMark from "@/assets/coah-mark.png.asset.json";
@@ -66,11 +67,15 @@ const CG_ITEMS: NavItem[] = [
 ];
 
 export function AppSidebar() {
-  const { hasRole, hasElderHubAccess, isDeaconOnly, isCgCoach, hasServeLeadersHubAccess, isCalendarAdmin } = useAuth();
+  const { hasRole, hasStaffAccess, isFullElder, hasElderHubAccess, isDeaconOnly, isCgCoach, hasServeLeadersHubAccess, isCalendarAdmin } = useAuth();
   const isCore = hasRole("core");
+  const PATHWAY_ITEM: NavItem = { to: "/pathway", label: "Discipleship Pathway", icon: Milestone };
+  // Staff find it in the Staff Hub; elders who are not staff find it in the Elder Hub.
   const elderItems = isDeaconOnly
     ? ELDER_ITEMS.filter((i) => i.to === "/elder/meetings")
-    : ELDER_ITEMS;
+    : isFullElder && !hasStaffAccess
+      ? [...ELDER_ITEMS.slice(0, 4), PATHWAY_ITEM, ...ELDER_ITEMS.slice(4)]
+      : ELDER_ITEMS;
 
   const PRIMARY: NavItem[] = [
     { to: "/", label: "Home", icon: Home, exact: true },
@@ -109,6 +114,7 @@ export function AppSidebar() {
     },
     { to: "/decisions", label: "Decisions", icon: Gavel },
     { to: "/trends", label: "Trends", icon: TrendingUp },
+    ...(hasStaffAccess ? [PATHWAY_ITEM] : []),
 
   ];
 
